@@ -69,6 +69,10 @@ export interface PersonalPolicyConfig {
   required_daily_hours?: number;
   grace_period_minutes?: number;
   weekly_off_days?: number[];
+  /** "CALENDAR" = 1st–last of month (default). "CUSTOM" = cycleStartDay to (cycleStartDay-1). */
+  cycle_type?: "CALENDAR" | "CUSTOM";
+  /** Day of month (1-28) where the custom attendance cycle begins. Only used when cycle_type="CUSTOM". */
+  cycle_start_day?: number;
 }
 
 export interface Profile {

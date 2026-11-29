@@ -11,7 +11,7 @@ import type {
   SiteVisit,
   TravelRecord,
 } from "@/types/portal";
-import { getISTDayOfWeek, getMonthDatesIST } from "./ist-time";
+import { getDatesInRangeIST, getISTDayOfWeek, getMonthDatesIST } from "./ist-time";
 
 export interface DailyResolvedDay {
   date: string;
@@ -48,6 +48,9 @@ const MONTH_NAMES = [
  * 3. Weekly off day from organization_settings
  * 4. APPROVED leave application covering that date (PENDING / REJECTED are never counted)
  * 5. Otherwise UNMARKED (or ABSENT if date <= todayIST and not unmarked)
+ *
+ * @param dateRange  Optional explicit date range (startDate, endDate as yyyy-MM-dd) for custom
+ *                   attendance cycles. When provided, overrides the standard calendar month.
  */
 export function resolveMonthDays(params: {
   year: number;
@@ -59,6 +62,8 @@ export function resolveMonthDays(params: {
   travelRecords: TravelRecord[];
   orgSettings: Pick<OrganizationSettings, "weekly_off_days">;
   todayIST: string;
+  /** Optional custom date range for non-calendar attendance cycles. */
+  dateRange?: { startDate: string; endDate: string };
 }): DailyResolvedDay[] {
   const {
     year,
@@ -70,9 +75,13 @@ export function resolveMonthDays(params: {
     travelRecords,
     orgSettings,
     todayIST,
+    dateRange,
   } = params;
 
-  const dates = getMonthDatesIST(year, month);
+  // Use custom date range (for non-calendar cycles) or standard calendar month
+  const dates = dateRange
+    ? getDatesInRangeIST(dateRange.startDate, dateRange.endDate)
+    : getMonthDatesIST(year, month);
   const recordMap = new Map(records.map((r) => [r.attendance_date, r]));
   const holidayMap = new Map(holidays.map((h) => [h.holiday_date, h]));
 
@@ -153,6 +162,9 @@ export function resolveMonthDays(params: {
 
 /**
  * Pure, deterministic Monthly Attendance Calculation Engine.
+ *
+ * Pass `dateRange` for personal users who have a custom attendance cycle
+ * (e.g. 26th-25th). The engine will count only days within that range.
  */
 export function calculateMonthlyAttendance(params: {
   year: number;
@@ -166,6 +178,8 @@ export function calculateMonthlyAttendance(params: {
   policy: AttendancePolicy;
   orgSettings: Pick<OrganizationSettings, "weekly_off_days">;
   todayIST: string;
+  /** Optional custom date range for personal users with a non-calendar cycle. */
+  dateRange?: { startDate: string; endDate: string };
 }): MonthlyCalculationSummary {
   const {
     year,
@@ -179,6 +193,7 @@ export function calculateMonthlyAttendance(params: {
     policy,
     orgSettings,
     todayIST,
+    dateRange,
   } = params;
 
   const resolvedDays = resolveMonthDays({
@@ -191,6 +206,7 @@ export function calculateMonthlyAttendance(params: {
     travelRecords,
     orgSettings,
     todayIST,
+    dateRange,
   });
 
   const totalCalendarDays = resolvedDays.length;
@@ -326,7 +342,9 @@ export function calculateMonthlyAttendance(params: {
   return {
     year,
     month,
-    monthLabel: `${MONTH_NAMES[month - 1] ?? "Month"} ${year}`,
+    monthLabel: dateRange
+      ? `${dateRange.startDate} – ${dateRange.endDate}`
+      : `${MONTH_NAMES[month - 1] ?? "Month"} ${year}`,
     totalCalendarDays,
     totalScheduledWorkingDays,
     presentDays: effectivePresentDayCount,

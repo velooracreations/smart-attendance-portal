@@ -74,6 +74,10 @@ export async function updatePersonalScheduleAction(input: {
   requiredDailyHours: number;
   gracePeriodMinutes: number;
   weeklyOffDays: number[];
+  /** "CALENDAR" (default 1st–last) or "CUSTOM" (cycleStartDay to cycleStartDay-1). */
+  cycleType?: "CALENDAR" | "CUSTOM";
+  /** Day of month 1-28 where the custom cycle begins. Used only when cycleType="CUSTOM". */
+  cycleStartDay?: number;
 }) {
   const auth = await getApiAuthContext();
   if (!auth.ok) return { ok: false as const, error: auth.error };
@@ -86,12 +90,17 @@ export async function updatePersonalScheduleAction(input: {
   }
 
   const normalize = (t: string) => (t.length === 5 ? `${t}:00` : t);
+  const rawCycleStart = Number(input.cycleStartDay ?? 1);
+  const cycleStartDay = Math.min(28, Math.max(1, rawCycleStart));
+
   const personalPolicy = {
     office_start_time: normalize(input.officeStartTime),
     office_close_time: normalize(input.officeCloseTime),
     required_daily_hours: Math.min(24, Math.max(1, Number(input.requiredDailyHours) || 8)),
     grace_period_minutes: Math.min(180, Math.max(0, Number(input.gracePeriodMinutes) || 15)),
     weekly_off_days: input.weeklyOffDays.filter((d) => d >= 0 && d <= 6),
+    cycle_type: input.cycleType === "CUSTOM" ? "CUSTOM" : "CALENDAR",
+    cycle_start_day: input.cycleType === "CUSTOM" ? cycleStartDay : 1,
   };
 
   const supabase = await createClient();

@@ -92,6 +92,21 @@ export function getMonthDatesIST(year: number, month: number): string[] {
 }
 
 /**
+ * Returns an array of YYYY-MM-DD strings for every day in a custom date range
+ * (both endpoints inclusive). Used for custom attendance cycles.
+ */
+export function getDatesInRangeIST(startDate: string, endDate: string): string[] {
+  try {
+    return eachDayOfInterval({
+      start: parseISO(startDate),
+      end: parseISO(endDate),
+    }).map((d) => format(d, "yyyy-MM-dd"));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Returns current { year, month } (month 1-12) in IST.
  */
 export function getCurrentMonthYearIST(now: Date = new Date()): {
