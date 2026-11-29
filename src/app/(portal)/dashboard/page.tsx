@@ -42,7 +42,7 @@ export default async function DashboardPage() {
   const { userId, profile } = await getAuthenticatedContext();
   const { year, month } = getCurrentMonthYearIST();
 
-  const bundle = await fetchUserMonthlyBundle(userId, year, month);
+  const bundle = await fetchUserMonthlyBundle(userId, year, month, profile);
   const {
     todayIST,
     records,
@@ -194,10 +194,18 @@ export default async function DashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-[#172554] tracking-tight">
             Welcome, {profile.full_name}
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <p className="text-sm text-slate-600">
             Monthly overview for <span className="font-semibold">{summary.monthLabel}</span>{" "}
-            · Employee ID:{" "}
-            <span className="font-mono font-medium">{profile.employee_id || "Pending"}</span>
+            {profile.account_type === "PERSONAL" ? (
+              <>· <span className="font-medium text-teal-700">Personal Workspace</span></>
+            ) : (
+              <>
+                · Employee ID:{" "}
+                <span className="font-mono font-medium">
+                  {profile.employee_id || "Pending"}
+                </span>
+              </>
+            )}
           </p>
         </div>
 

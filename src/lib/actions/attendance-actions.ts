@@ -45,7 +45,7 @@ export async function checkInAction(payload?: {
   const supabase = await createClient();
   const now = new Date();
   const todayIST = getTodayISTDate(now);
-  const { policy } = await getActivePolicyAndOrgSettings();
+  const { policy } = await getActivePolicyAndOrgSettings(auth.profile);
 
   const { data: existingRecord } = await supabase
     .from("attendance_records")
@@ -187,7 +187,7 @@ export async function checkOutAction(payload?: {
   const supabase = await createClient();
   const now = new Date();
   const todayIST = getTodayISTDate(now);
-  const { policy, orgSettings } = await getActivePolicyAndOrgSettings();
+  const { policy, orgSettings } = await getActivePolicyAndOrgSettings(auth.profile);
 
   const { data: record } = await supabase
     .from("attendance_records")
@@ -366,17 +366,18 @@ export async function saveManualAttendanceAction(rawInput: unknown) {
 
   const input = parsed.data;
   const isAdmin = auth.profile.role === "ADMIN";
+  const isPersonal = auth.profile.account_type === "PERSONAL";
   const supabase = await createClient();
-  const { policy, orgSettings } = await getActivePolicyAndOrgSettings();
+  const { policy, orgSettings } = await getActivePolicyAndOrgSettings(auth.profile);
 
-  if (!isAdmin && !orgSettings.allow_user_attendance_edit) {
+  if (!isAdmin && !isPersonal && !orgSettings.allow_user_attendance_edit) {
     return {
       ok: false as const,
       error: "Manual attendance edits are disabled by organization policy.",
     };
   }
 
-  if (!isAdmin && !NON_ADMIN_ALLOWED_STATUSES.includes(input.status)) {
+  if (!isAdmin && !isPersonal && !NON_ADMIN_ALLOWED_STATUSES.includes(input.status)) {
     return {
       ok: false as const,
       error:
@@ -417,7 +418,7 @@ export async function saveManualAttendanceAction(rawInput: unknown) {
     .eq("attendance_date", input.attendanceDate)
     .maybeSingle();
 
-  if (existing && !isAdmin) {
+  if (existing && !isAdmin && !isPersonal) {
     const reason = input.correctionReason?.trim() || "";
     if (reason.length < 5) {
       return {
@@ -522,4 +523,31 @@ export async function saveManualAttendanceAction(rawInput: unknown) {
   revalidatePath("/reports");
 
   return { ok: true as const, pendingApproval: false };
+}
+
+export async function deletePersonalAttendanceAction(recordId: string) {
+  const auth = await getApiAuthContext();
+  if (!auth.ok) return { ok: false as const, error: auth.error };
+
+  if (auth.profile.account_type !== "PERSONAL" && auth.profile.role !== "ADMIN") {
+    return {
+      ok: false as const,
+      error: "Only personal accounts or administrators can delete attendance entries.",
+    };
+  }
+
+  const supabase = await createClient();
+  let query = supabase.from("attendance_records").delete().eq("id", recordId);
+  if (auth.profile.role !== "ADMIN") {
+    query = query.eq("user_id", auth.userId);
+  }
+
+  const { error } = await query;
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/attendance");
+  revalidatePath("/calendar");
+  revalidatePath("/reports");
+  return { ok: true as const };
 }

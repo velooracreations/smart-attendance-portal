@@ -18,7 +18,8 @@ import type {
 export async function fetchUserMonthlyBundle(
   userId: string,
   year: number,
-  month: number
+  month: number,
+  profile?: import("@/types/portal").Profile | null
 ) {
   const supabase = await createClient();
   const dates = getMonthDatesIST(year, month);
@@ -36,7 +37,7 @@ export async function fetchUserMonthlyBundle(
     { data: travelRows },
     { data: expenseRows },
   ] = await Promise.all([
-    getActivePolicyAndOrgSettings(),
+    getActivePolicyAndOrgSettings(profile),
     supabase
       .from("attendance_records")
       .select("*")

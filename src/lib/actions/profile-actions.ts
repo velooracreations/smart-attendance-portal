@@ -67,3 +67,45 @@ export async function updateUserPreferencesAction(prefs: {
   revalidatePath("/settings");
   return { ok: true as const };
 }
+
+export async function updatePersonalScheduleAction(input: {
+  officeStartTime: string;
+  officeCloseTime: string;
+  requiredDailyHours: number;
+  gracePeriodMinutes: number;
+  weeklyOffDays: number[];
+}) {
+  const auth = await getApiAuthContext();
+  if (!auth.ok) return { ok: false as const, error: auth.error };
+
+  if (auth.profile.account_type !== "PERSONAL") {
+    return {
+      ok: false as const,
+      error: "Organization accounts use company-configured schedules.",
+    };
+  }
+
+  const normalize = (t: string) => (t.length === 5 ? `${t}:00` : t);
+  const personalPolicy = {
+    office_start_time: normalize(input.officeStartTime),
+    office_close_time: normalize(input.officeCloseTime),
+    required_daily_hours: Math.min(24, Math.max(1, Number(input.requiredDailyHours) || 8)),
+    grace_period_minutes: Math.min(180, Math.max(0, Number(input.gracePeriodMinutes) || 15)),
+    weekly_off_days: input.weeklyOffDays.filter((d) => d >= 0 && d <= 6),
+  };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ personal_policy: personalPolicy })
+    .eq("id", auth.userId);
+
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath("/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/attendance");
+  revalidatePath("/calendar");
+  revalidatePath("/reports");
+  return { ok: true as const };
+}

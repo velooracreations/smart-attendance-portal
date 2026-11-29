@@ -5,7 +5,7 @@ import type { ExpenseRecord, TravelRecord } from "@/types/portal";
 import { ExpensesClient } from "@/components/travel/expenses-client";
 
 export default async function ExpensesPage() {
-  const { userId } = await getAuthenticatedContext();
+  const { userId, profile } = await getAuthenticatedContext();
   const supabase = await createClient();
 
   const [{ data: expenseData }, { data: travelData }] = await Promise.all([
@@ -28,6 +28,7 @@ export default async function ExpensesPage() {
       todayIST={getTodayISTDate()}
       expenses={(expenseData as ExpenseRecord[]) ?? []}
       travels={(travelData as TravelRecord[]) ?? []}
+      isPersonal={profile.account_type === "PERSONAL"}
     />
   );
 }

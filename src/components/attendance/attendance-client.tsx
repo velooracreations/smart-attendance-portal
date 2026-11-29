@@ -9,10 +9,14 @@ import {
   Loader2,
   PenSquare,
   Plus,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { saveManualAttendanceAction } from "@/lib/actions/attendance-actions";
+import {
+  deletePersonalAttendanceAction,
+  saveManualAttendanceAction,
+} from "@/lib/actions/attendance-actions";
 import { manualAttendanceSchema } from "@/lib/validations/schemas";
 import { formatInTimeZone } from "date-fns-tz";
 import {
@@ -58,6 +62,7 @@ interface AttendanceClientProps {
   records: AttendanceRecord[];
   allowUserEdit: boolean;
   isAdmin: boolean;
+  isPersonal: boolean;
   employeeName: string;
 }
 
@@ -75,6 +80,7 @@ export function AttendanceClient({
   records,
   allowUserEdit,
   isAdmin,
+  isPersonal,
   employeeName,
 }: AttendanceClientProps) {
   const router = useRouter();
@@ -157,7 +163,18 @@ export function AttendanceClient({
     router.refresh();
   };
 
-  const canEdit = isAdmin || allowUserEdit;
+  const canEdit = isAdmin || isPersonal || allowUserEdit;
+  const allowAllStatuses = isAdmin || isPersonal;
+
+  const handleDeletePersonal = async (id: string) => {
+    const res = await deletePersonalAttendanceAction(id);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Attendance entry deleted.");
+    router.refresh();
+  };
 
   return (
     <div className="space-y-6">
@@ -262,15 +279,28 @@ export function AttendanceClient({
                           <Badge variant="outline">{rec.entry_type}</Badge>
                         </td>
                         <td className="py-3 px-3 text-right">
-                          {canEdit && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => openEditModal(rec)}
-                            >
-                              <PenSquare className="h-4 w-4" /> Edit
-                            </Button>
-                          )}
+                          <div className="inline-flex items-center gap-1">
+                            {canEdit && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openEditModal(rec)}
+                              >
+                                <PenSquare className="h-4 w-4" /> Edit
+                              </Button>
+                            )}
+                            {allowAllStatuses && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label="Delete attendance record"
+                                className="text-slate-500 hover:text-[#DC2626]"
+                                onClick={() => handleDeletePersonal(rec.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -378,7 +408,7 @@ export function AttendanceClient({
                     <SelectItem value="HALF_DAY">Half Day</SelectItem>
                     <SelectItem value="WORK_FROM_HOME">Work From Home</SelectItem>
                     <SelectItem value="SITE_VISIT">Site Visit</SelectItem>
-                    {isAdmin && (
+                    {allowAllStatuses && (
                       <>
                         <SelectItem value="PAID_LEAVE">Paid Leave</SelectItem>
                         <SelectItem value="UNPAID_LEAVE">Unpaid Leave</SelectItem>
@@ -431,7 +461,7 @@ export function AttendanceClient({
               />
             </div>
 
-            {editingRecord && (
+            {editingRecord && !isPersonal && (
               <div className="space-y-1.5">
                 <Label htmlFor="correctionReason">Correction Explanation</Label>
                 <Textarea

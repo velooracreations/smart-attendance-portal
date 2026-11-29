@@ -6,7 +6,7 @@ import { AttendanceClient } from "@/components/attendance/attendance-client";
 export default async function AttendancePage() {
   const { userId, profile } = await getAuthenticatedContext();
   const { year, month } = getCurrentMonthYearIST();
-  const bundle = await fetchUserMonthlyBundle(userId, year, month);
+  const bundle = await fetchUserMonthlyBundle(userId, year, month, profile);
 
   return (
     <AttendanceClient
@@ -14,6 +14,7 @@ export default async function AttendancePage() {
       records={bundle.records}
       allowUserEdit={bundle.orgSettings.allow_user_attendance_edit}
       isAdmin={profile.role === "ADMIN"}
+      isPersonal={profile.account_type === "PERSONAL"}
       employeeName={profile.full_name}
     />
   );

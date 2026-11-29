@@ -233,11 +233,25 @@ export function PortalShell({
                 {profile.full_name}
               </p>
               <p className="text-[11px] text-slate-500 truncate">
-                {profile.employee_id || profile.role}
+                {profile.account_type === "PERSONAL"
+                  ? "Personal Mode"
+                  : profile.employee_id || profile.role}
               </p>
             </div>
-            <Badge variant={profile.role === "ADMIN" ? "navy" : "royal"}>
-              {profile.role}
+            <Badge
+              variant={
+                profile.role === "ADMIN"
+                  ? "navy"
+                  : profile.account_type === "PERSONAL"
+                  ? "teal"
+                  : "royal"
+              }
+            >
+              {profile.role === "ADMIN"
+                ? "ADMIN"
+                : profile.account_type === "PERSONAL"
+                ? "PERSONAL"
+                : "ORG"}
             </Badge>
           </div>
           <Button

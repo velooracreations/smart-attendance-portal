@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Globe, Loader2, Save } from "lucide-react";
+import { Bell, Clock, Globe, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { updateUserPreferencesAction } from "@/lib/actions/profile-actions";
+import {
+  updatePersonalScheduleAction,
+  updateUserPreferencesAction,
+} from "@/lib/actions/profile-actions";
 import type { Profile } from "@/types/portal";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
@@ -17,11 +21,48 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+const WEEKDAYS = [
+  { idx: 0, label: "Sun" },
+  { idx: 1, label: "Mon" },
+  { idx: 2, label: "Tue" },
+  { idx: 3, label: "Wed" },
+  { idx: 4, label: "Thu" },
+  { idx: 5, label: "Fri" },
+  { idx: 6, label: "Sat" },
+];
+
 export function SettingsClient({ profile }: { profile: Profile }) {
   const router = useRouter();
+  const isPersonal = profile.account_type === "PERSONAL";
+
   const [inApp, setInApp] = useState(profile.notification_preferences?.in_app ?? true);
   const [email, setEmail] = useState(profile.notification_preferences?.email ?? false);
   const [saving, setSaving] = useState(false);
+
+  // Personal work schedule state
+  const pp = profile.personal_policy ?? {};
+  const [startTime, setStartTime] = useState(
+    (pp.office_start_time ?? "09:30:00").slice(0, 5)
+  );
+  const [closeTime, setCloseTime] = useState(
+    (pp.office_close_time ?? "18:30:00").slice(0, 5)
+  );
+  const [dailyHours, setDailyHours] = useState(
+    String(pp.required_daily_hours ?? 8)
+  );
+  const [graceMins, setGraceMins] = useState(
+    String(pp.grace_period_minutes ?? 15)
+  );
+  const [weeklyOffs, setWeeklyOffs] = useState<number[]>(
+    pp.weekly_off_days ?? [0]
+  );
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
+  const toggleWeeklyOff = (idx: number) => {
+    setWeeklyOffs((prev) =>
+      prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx]
+    );
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -35,14 +76,125 @@ export function SettingsClient({ profile }: { profile: Profile }) {
     router.refresh();
   };
 
+  const handleSavePersonalSchedule = async () => {
+    setSavingSchedule(true);
+    const res = await updatePersonalScheduleAction({
+      officeStartTime: startTime,
+      officeCloseTime: closeTime,
+      requiredDailyHours: Number(dailyHours),
+      gracePeriodMinutes: Number(graceMins),
+      weeklyOffDays: weeklyOffs,
+    });
+    setSavingSchedule(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Personal work schedule updated.");
+    router.refresh();
+  };
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[#172554]">Portal Settings</h1>
         <p className="text-sm text-slate-600">
-          Configure notification delivery and timezone preferences.
+          Configure {isPersonal ? "your personal work schedule, " : ""}notification
+          delivery, and timezone preferences.
         </p>
       </div>
+
+      {isPersonal && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-[#172554]">
+              <Clock className="h-4 w-4 text-[#2563EB]" /> Personal Work Schedule &
+              Weekly Offs
+            </CardTitle>
+            <CardDescription>
+              Customize your target working hours, grace period, and weekly off days for
+              monthly calculations.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="personalStart">Target Start Time (IST)</Label>
+                <Input
+                  id="personalStart"
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="personalClose">Target End Time (IST)</Label>
+                <Input
+                  id="personalClose"
+                  type="time"
+                  value={closeTime}
+                  onChange={(e) => setCloseTime(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="personalHours">Daily Target Hours</Label>
+                <Input
+                  id="personalHours"
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="24"
+                  value={dailyHours}
+                  onChange={(e) => setDailyHours(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="personalGrace">Grace Period (Minutes)</Label>
+                <Input
+                  id="personalGrace"
+                  type="number"
+                  min="0"
+                  max="180"
+                  value={graceMins}
+                  onChange={(e) => setGraceMins(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Weekly Off Days</Label>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAYS.map((d) => {
+                  const active = weeklyOffs.includes(d.idx);
+                  return (
+                    <button
+                      key={d.idx}
+                      type="button"
+                      onClick={() => toggleWeeklyOff(d.idx)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#172554] text-white border-[#172554]"
+                          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Button onClick={handleSavePersonalSchedule} disabled={savingSchedule}>
+              {savingSchedule ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              Save Personal Schedule
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -50,14 +202,14 @@ export function SettingsClient({ profile }: { profile: Profile }) {
             <Bell className="h-4 w-4 text-[#2563EB]" /> Notification Preferences
           </CardTitle>
           <CardDescription>
-            Receive alerts for attendance entries, leave approvals, and expense reviews.
+            Receive alerts for attendance entries, reminders, and monthly summaries.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
             <div>
               <Label htmlFor="inApp">In-App Notifications</Label>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 Show updates in the portal notification bell.
               </p>
             </div>
@@ -67,8 +219,8 @@ export function SettingsClient({ profile }: { profile: Profile }) {
           <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
             <div>
               <Label htmlFor="emailNotif">Email Notifications</Label>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Receive transactional emails when enabled by your organization.
+              <p className="text-xs text-slate-600 mt-0.5">
+                Receive transactional emails when enabled.
               </p>
             </div>
             <Switch id="emailNotif" checked={email} onCheckedChange={setEmail} />
@@ -81,7 +233,7 @@ export function SettingsClient({ profile }: { profile: Profile }) {
                 <p className="text-sm font-medium text-slate-900">
                   Default Timezone
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   All attendance timestamps are calculated in IST.
                 </p>
               </div>

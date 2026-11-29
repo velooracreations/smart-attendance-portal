@@ -27,6 +27,9 @@ export async function submitLeaveAction(rawInput: unknown) {
       ? 0.5
       : Math.max(1, daysDiff);
 
+  const isPersonal = auth.profile.account_type === "PERSONAL";
+  const initialStatus = isPersonal ? "APPROVED" : "PENDING";
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("leave_applications")
@@ -39,7 +42,9 @@ export async function submitLeaveAction(rawInput: unknown) {
       total_days: totalDays,
       reason: input.reason,
       attachment_path: input.attachmentPath || null,
-      status: "PENDING",
+      status: initialStatus,
+      reviewed_at: isPersonal ? new Date().toISOString() : null,
+      review_remarks: isPersonal ? "Self-recorded (Personal Mode)" : null,
     })
     .select("id")
     .single();
@@ -48,25 +53,29 @@ export async function submitLeaveAction(rawInput: unknown) {
     return { ok: false as const, error: error.message };
   }
 
-  await notifyAllAdmins({
-    title: "New Leave Application",
-    message: `${auth.profile.full_name} applied for ${input.leaveType} leave (${input.fromDate} to ${input.toDate}).`,
-    category: "LEAVE",
-    actionUrl: "/admin/leaves",
-  });
+  if (!isPersonal) {
+    await notifyAllAdmins({
+      title: "New Leave Application",
+      message: `${auth.profile.full_name} applied for ${input.leaveType} leave (${input.fromDate} to ${input.toDate}).`,
+      category: "LEAVE",
+      actionUrl: "/admin/leaves",
+    });
+  }
 
   await logAuditEvent({
     actorId: auth.userId,
-    action: "SUBMIT_LEAVE",
+    action: isPersonal ? "RECORD_PERSONAL_LEAVE" : "SUBMIT_LEAVE",
     entityType: "leave_applications",
     entityId: data?.id ?? null,
-    newData: input as unknown as Record<string, unknown>,
+    newData: { ...input, status: initialStatus },
   });
 
   revalidatePath("/leaves");
+  revalidatePath("/calendar");
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
   revalidatePath("/admin/leaves");
-  return { ok: true as const };
+  return { ok: true as const, isPersonal };
 }
 
 export async function deletePendingLeaveAction(leaveId: string) {
@@ -74,16 +83,22 @@ export async function deletePendingLeaveAction(leaveId: string) {
   if (!auth.ok) return { ok: false as const, error: auth.error };
 
   const supabase = await createClient();
-  const { error } = await supabase
+  let query = supabase
     .from("leave_applications")
     .delete()
     .eq("id", leaveId)
-    .eq("user_id", auth.userId)
-    .eq("status", "PENDING");
+    .eq("user_id", auth.userId);
 
+  if (auth.profile.account_type !== "PERSONAL") {
+    query = query.eq("status", "PENDING");
+  }
+
+  const { error } = await query;
   if (error) return { ok: false as const, error: error.message };
 
   revalidatePath("/leaves");
+  revalidatePath("/calendar");
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
   return { ok: true as const };
 }

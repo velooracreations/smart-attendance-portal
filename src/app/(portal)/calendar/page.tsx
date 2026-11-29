@@ -16,7 +16,7 @@ export default async function CalendarPage({
   const rawMonth = Number(params.month) || current.month;
   const month = Math.min(12, Math.max(1, rawMonth));
 
-  const bundle = await fetchUserMonthlyBundle(userId, year, month);
+  const bundle = await fetchUserMonthlyBundle(userId, year, month, profile);
 
   return (
     <CalendarClient
@@ -28,6 +28,7 @@ export default async function CalendarPage({
       travelRecords={bundle.travelRecords}
       allowUserEdit={bundle.orgSettings.allow_user_attendance_edit}
       isAdmin={profile.role === "ADMIN"}
+      isPersonal={profile.account_type === "PERSONAL"}
     />
   );
 }

@@ -5,7 +5,7 @@ import type { LeaveApplication } from "@/types/portal";
 import { LeavesClient } from "@/components/leaves/leaves-client";
 
 export default async function LeavesPage() {
-  const { userId } = await getAuthenticatedContext();
+  const { userId, profile } = await getAuthenticatedContext();
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -19,6 +19,7 @@ export default async function LeavesPage() {
       userId={userId}
       todayIST={getTodayISTDate()}
       leaves={(data as LeaveApplication[]) ?? []}
+      isPersonal={profile.account_type === "PERSONAL"}
     />
   );
 }

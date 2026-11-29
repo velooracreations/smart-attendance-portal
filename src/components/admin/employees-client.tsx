@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, Search, UserCheck, UserX } from "lucide-react";
+import { FileSpreadsheet, Search, UserCheck, UserPlus, UserX } from "lucide-react";
 import { toast } from "sonner";
 import {
+  adminCreateEmployeeAction,
   adminToggleUserActiveAction,
   adminUpdateEmployeeIdAction,
 } from "@/lib/actions/admin-actions";
@@ -30,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -41,11 +43,24 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">(
     "ALL"
   );
+
+  // Edit metadata modal
   const [editing, setEditing] = useState<Profile | null>(null);
   const [empIdInput, setEmpIdInput] = useState("");
   const [deptInput, setDeptInput] = useState("");
   const [desigInput, setDesigInput] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Register new organization employee modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newEmpId, setNewEmpId] = useState("");
+  const [newDept, setNewDept] = useState("");
+  const [newDesig, setNewDesig] = useState("");
+  const [newRole, setNewRole] = useState<"USER" | "ADMIN">("USER");
+  const [creating, setCreating] = useState(false);
 
   const filtered = useMemo(() => {
     return employees.filter((e) => {
@@ -95,14 +110,49 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
     router.refresh();
   };
 
+  const handleCreateEmployee = async () => {
+    setCreating(true);
+    const res = await adminCreateEmployeeAction({
+      fullName: newName,
+      email: newEmail,
+      password: newPassword,
+      employeeId: newEmpId,
+      department: newDept,
+      designation: newDesig,
+      role: newRole,
+    });
+    setCreating(false);
+
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+
+    toast.success(`Organization account created for ${newEmail}`);
+    setCreateOpen(false);
+    setNewName("");
+    setNewEmail("");
+    setNewPassword("");
+    setNewEmpId("");
+    setNewDept("");
+    setNewDesig("");
+    setNewRole("USER");
+    router.refresh();
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#172554]">Employee Management</h1>
-        <p className="text-sm text-slate-600">
-          Search employees, assign Employee IDs, activate/deactivate accounts, and
-          inspect individual monthly reports.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[#172554]">Employee Management</h1>
+          <p className="text-sm text-slate-600">
+            Register organization employees, assign Employee IDs, activate/deactivate
+            accounts, and inspect monthly reports.
+          </p>
+        </div>
+        <Button onClick={() => setCreateOpen(true)}>
+          <UserPlus className="h-4 w-4" /> Register Organization Employee
+        </Button>
       </div>
 
       <Card>
@@ -141,7 +191,8 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
             Registered Users ({filtered.length})
           </CardTitle>
           <CardDescription>
-            Admin role changes are restricted to server-side database administration.
+            Organization employees are created by administrators; self-registered
+            accounts run in Personal Mode.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -157,6 +208,9 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
                   </span>
                   <Badge variant={emp.role === "ADMIN" ? "navy" : "royal"}>
                     {emp.role}
+                  </Badge>
+                  <Badge variant={emp.account_type === "PERSONAL" ? "teal" : "outline"}>
+                    {emp.account_type === "PERSONAL" ? "Personal" : "Organization"}
                   </Badge>
                   <Badge variant={emp.is_active ? "success" : "danger"}>
                     {emp.is_active ? "Active" : "Deactivated"}
@@ -209,6 +263,109 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
         </CardContent>
       </Card>
 
+      {/* Register Organization Employee Modal */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Register Organization Employee</DialogTitle>
+            <DialogDescription>
+              Create an Organization-mode account with confirmed email credentials.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="newEmpName">Full Name</Label>
+                <Input
+                  id="newEmpName"
+                  placeholder="Priya Patel"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="newEmpEmail">Work Email</Label>
+                <Input
+                  id="newEmpEmail"
+                  type="email"
+                  placeholder="priya@velooracreations.in"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="newEmpPassword">Temporary Password</Label>
+                <Input
+                  id="newEmpPassword"
+                  type="password"
+                  placeholder="Min 8 characters"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="newEmpRole">Role</Label>
+                <Select
+                  value={newRole}
+                  onValueChange={(v) => setNewRole(v as "USER" | "ADMIN")}
+                >
+                  <SelectTrigger id="newEmpRole" aria-label="Role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USER">Employee (USER)</SelectItem>
+                    <SelectItem value="ADMIN">Administrator (ADMIN)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="newEmpId">Employee ID</Label>
+                <Input
+                  id="newEmpId"
+                  placeholder="EMP-002"
+                  value={newEmpId}
+                  onChange={(e) => setNewEmpId(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="newEmpDept">Department</Label>
+                <Input
+                  id="newEmpDept"
+                  placeholder="Operations"
+                  value={newDept}
+                  onChange={(e) => setNewDept(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="newEmpDesig">Designation</Label>
+                <Input
+                  id="newEmpDesig"
+                  placeholder="Field Executive"
+                  value={newDesig}
+                  onChange={(e) => setNewDesig(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button disabled={creating} onClick={handleCreateEmployee}>
+                {creating ? "Creating..." : "Create Employee Account"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign ID / Dept Modal */}
       <Dialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>

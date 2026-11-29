@@ -263,6 +263,8 @@ export async function createExpenseRecordAction(rawInput: unknown) {
   }
 
   const input = parsed.data;
+  const isPersonal = auth.profile.account_type === "PERSONAL";
+  const initialApprovalStatus = isPersonal ? "APPROVED" : "PENDING";
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -276,32 +278,37 @@ export async function createExpenseRecordAction(rawInput: unknown) {
       description: input.description,
       receipt_path: input.receiptPath || null,
       payment_method: input.paymentMethod,
-      approval_status: "PENDING",
+      approval_status: initialApprovalStatus,
+      reviewed_at: isPersonal ? new Date().toISOString() : null,
+      review_remarks: isPersonal ? "Self-recorded (Personal Mode)" : null,
     })
     .select("id")
     .single();
 
   if (error) return { ok: false as const, error: error.message };
 
-  await notifyAllAdmins({
-    title: "New Expense Submission",
-    message: `${auth.profile.full_name} submitted a ${input.category} expense of INR ${input.amount}.`,
-    category: "EXPENSE",
-    actionUrl: "/admin/expenses",
-  });
+  if (!isPersonal) {
+    await notifyAllAdmins({
+      title: "New Expense Submission",
+      message: `${auth.profile.full_name} submitted a ${input.category} expense of INR ${input.amount}.`,
+      category: "EXPENSE",
+      actionUrl: "/admin/expenses",
+    });
+  }
 
   await logAuditEvent({
     actorId: auth.userId,
-    action: "CREATE_EXPENSE",
+    action: isPersonal ? "RECORD_PERSONAL_EXPENSE" : "CREATE_EXPENSE",
     entityType: "expense_records",
     entityId: data?.id ?? null,
-    newData: input as unknown as Record<string, unknown>,
+    newData: { ...input, approval_status: initialApprovalStatus },
   });
 
   revalidatePath("/expenses");
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
   revalidatePath("/admin/expenses");
-  return { ok: true as const };
+  return { ok: true as const, isPersonal };
 }
 
 export async function deletePendingExpenseAction(expenseId: string) {
@@ -310,14 +317,17 @@ export async function deletePendingExpenseAction(expenseId: string) {
 
   const supabase = await createClient();
   let query = supabase.from("expense_records").delete().eq("id", expenseId);
-  if (auth.profile.role !== "ADMIN") {
+  if (auth.profile.role !== "ADMIN" && auth.profile.account_type !== "PERSONAL") {
     query = query.eq("user_id", auth.userId).eq("approval_status", "PENDING");
+  } else if (auth.profile.account_type === "PERSONAL") {
+    query = query.eq("user_id", auth.userId);
   }
 
   const { error } = await query;
   if (error) return { ok: false as const, error: error.message };
 
   revalidatePath("/expenses");
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
   return { ok: true as const };
 }

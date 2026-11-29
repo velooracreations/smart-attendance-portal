@@ -53,6 +53,7 @@ interface CalendarClientProps {
   travelRecords: TravelRecord[];
   allowUserEdit: boolean;
   isAdmin: boolean;
+  isPersonal: boolean;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -66,6 +67,7 @@ export function CalendarClient({
   travelRecords,
   allowUserEdit,
   isAdmin,
+  isPersonal,
 }: CalendarClientProps) {
   const router = useRouter();
   const [selectedDay, setSelectedDay] = useState<DailyResolvedDay | null>(null);
@@ -99,7 +101,8 @@ export function CalendarClient({
     ? travelRecords.filter((tr) => tr.travel_date === selectedDay.date)
     : [];
 
-  const canEdit = isAdmin || allowUserEdit;
+  const canEdit = isAdmin || isPersonal || allowUserEdit;
+  const allowAllStatuses = isAdmin || isPersonal;
 
   const handleSaveQuickAttendance = async () => {
     if (!selectedDay) return;
@@ -221,7 +224,7 @@ export function CalendarClient({
                     setQuickStatus(
                       ["PRESENT", "HALF_DAY", "WORK_FROM_HOME", "SITE_VISIT"].includes(
                         day.effectiveStatus
-                      ) || isAdmin
+                      ) || allowAllStatuses
                         ? day.effectiveStatus === "UNMARKED"
                           ? "PRESENT"
                           : day.effectiveStatus
@@ -413,7 +416,7 @@ export function CalendarClient({
                           <SelectItem value="HALF_DAY">Half Day</SelectItem>
                           <SelectItem value="WORK_FROM_HOME">Work From Home</SelectItem>
                           <SelectItem value="SITE_VISIT">Site Visit</SelectItem>
-                          {isAdmin && (
+                          {allowAllStatuses && (
                             <>
                               <SelectItem value="PAID_LEAVE">Paid Leave</SelectItem>
                               <SelectItem value="UNPAID_LEAVE">Unpaid Leave</SelectItem>

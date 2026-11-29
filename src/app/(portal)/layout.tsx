@@ -14,7 +14,7 @@ export default async function PortalLayout({
   children: React.ReactNode;
 }) {
   const { userId, profile } = await getAuthenticatedContext();
-  const { orgSettings } = await getActivePolicyAndOrgSettings();
+  const { orgSettings } = await getActivePolicyAndOrgSettings(profile);
 
   const supabase = await createClient();
   const { data: notifications } = await supabase

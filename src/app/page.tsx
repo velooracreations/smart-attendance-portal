@@ -73,23 +73,24 @@ export default async function HomePage() {
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#172554] leading-[1.12]">
-                Daily Attendance, Site Visits & Travel Reports in One Secure Portal.
+                Personal Attendance & Organization Workforce Portal in IST.
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-                Track check-ins and split work sessions, automate late-arrival and half-day
-                rules, log client site visits with GPS, manage travel expenses, and export
-                audit-ready PDF and 6-sheet Excel monthly reports.
+                Use it in <strong>Personal Mode</strong> (open registration for solo
+                tracking of daily hours, leaves, site visits, travel & expenses) or{" "}
+                <strong>Organization Mode</strong> (admin-registered employees, approval
+                workflows & consolidated PDF/Excel reports).
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button size="lg" asChild>
                   <Link href="/register">
-                    Register Employee Account <ArrowRight className="h-4 w-4" />
+                    Start Personal Tracker <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button size="lg" variant="outline" asChild>
-                  <Link href="/login">Sign In to Portal</Link>
+                  <Link href="/login">Sign In (Personal / Organization)</Link>
                 </Button>
               </div>
 
@@ -149,6 +150,38 @@ export default async function HomePage() {
                   </p>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Two Modes Section */}
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-2">
+          <div className="grid md:grid-cols-2 gap-5">
+            <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-xs space-y-2">
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 border border-blue-200">
+                Personal Use Mode
+              </span>
+              <h2 className="text-xl font-bold text-[#172554]">
+                Open Registration for Personal Tracking
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Anyone can sign up with email or Google to manage their own attendance,
+                custom work timings, personal leaves, holidays, site visits, travel logs,
+                and expenses without waiting for manager approval.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-[#172554] text-white p-6 shadow-xs space-y-2">
+              <span className="inline-flex items-center rounded-full bg-blue-500/20 px-2.5 py-0.5 text-xs font-semibold text-blue-200 border border-blue-400/30">
+                Organization Mode
+              </span>
+              <h2 className="text-xl font-bold text-white">
+                Admin-Registered Team & Approvals
+              </h2>
+              <p className="text-sm text-blue-100/85 leading-relaxed">
+                Only Organization Admins can register and activate employee accounts,
+                configure company timings and policies, approve leaves/expenses, and
+                export consolidated monthly reports.
+              </p>
             </div>
           </div>
         </section>

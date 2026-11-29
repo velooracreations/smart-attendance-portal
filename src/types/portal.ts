@@ -1,4 +1,5 @@
 export type UserRole = 'USER' | 'ADMIN';
+export type AccountType = 'PERSONAL' | 'ORGANIZATION';
 
 export type AttendanceStatus =
   | 'PRESENT'
@@ -62,17 +63,27 @@ export type PaymentMethod =
   | 'CORPORATE_CARD'
   | 'OTHER';
 
+export interface PersonalPolicyConfig {
+  office_start_time?: string;
+  office_close_time?: string;
+  required_daily_hours?: number;
+  grace_period_minutes?: number;
+  weekly_off_days?: number[];
+}
+
 export interface Profile {
   id: string;
   email: string;
   full_name: string;
   employee_id: string | null;
   role: UserRole;
+  account_type: AccountType;
   is_active: boolean;
   department: string | null;
   designation: string | null;
   phone: string | null;
   avatar_url: string | null;
+  personal_policy?: PersonalPolicyConfig | null;
   notification_preferences: {
     in_app: boolean;
     email: boolean;

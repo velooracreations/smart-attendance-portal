@@ -59,6 +59,7 @@ interface ExpensesClientProps {
   todayIST: string;
   expenses: ExpenseRecord[];
   travels: TravelRecord[];
+  isPersonal: boolean;
 }
 
 export function ExpensesClient({
@@ -66,6 +67,7 @@ export function ExpensesClient({
   todayIST,
   expenses,
   travels,
+  isPersonal,
 }: ExpensesClientProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
@@ -135,7 +137,9 @@ export function ExpensesClient({
       toast.error(res.error);
       return;
     }
-    toast.success("Expense submitted for approval.");
+    toast.success(
+      isPersonal ? "Personal expense recorded." : "Expense submitted for approval."
+    );
     reset();
     setShowForm(false);
     router.refresh();
@@ -423,7 +427,7 @@ export function ExpensesClient({
                       )}
                     </div>
 
-                    {ex.approval_status === "PENDING" && (
+                    {(ex.approval_status === "PENDING" || isPersonal) && (
                       <Button
                         variant="ghost"
                         size="sm"

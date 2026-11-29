@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getActivePolicyAndOrgSettings,
   getApiAuthContext,
@@ -90,6 +91,96 @@ export async function adminUpdateEmployeeIdAction(
     newData: { employee_id: cleanEmpId, department, designation },
   });
 
+  revalidatePath("/admin/employees");
+  return { ok: true as const };
+}
+
+export async function adminCreateEmployeeAction(params: {
+  fullName: string;
+  email: string;
+  password: string;
+  employeeId?: string;
+  department?: string;
+  designation?: string;
+  role: "USER" | "ADMIN";
+}) {
+  const auth = await assertAdminApi();
+  if (!auth.ok) return { ok: false as const, error: auth.error };
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      ok: false as const,
+      error:
+        "SUPABASE_SERVICE_ROLE_KEY is required on the server to register organization employees directly.",
+    };
+  }
+
+  const fullName = params.fullName.trim();
+  const email = params.email.trim().toLowerCase();
+  if (fullName.length < 2) {
+    return { ok: false as const, error: "Full name must be at least 2 characters." };
+  }
+  if (!email.includes("@")) {
+    return { ok: false as const, error: "Enter a valid work email address." };
+  }
+  if (params.password.length < 8) {
+    return {
+      ok: false as const,
+      error: "Temporary password must be at least 8 characters.",
+    };
+  }
+
+  const adminClient = createAdminClient();
+  const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
+    email,
+    password: params.password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+  });
+
+  if (createErr || !created.user) {
+    return {
+      ok: false as const,
+      error: createErr?.message ?? "Failed to create employee account.",
+    };
+  }
+
+  const empId =
+    params.employeeId?.trim() ||
+    `EMP-${created.user.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+
+  const { error: profileErr } = await adminClient
+    .from("profiles")
+    .update({
+      full_name: fullName,
+      employee_id: empId,
+      department: params.department?.trim() || null,
+      designation: params.designation?.trim() || null,
+      role: params.role,
+      account_type: "ORGANIZATION",
+      is_active: true,
+    })
+    .eq("id", created.user.id);
+
+  if (profileErr) {
+    return { ok: false as const, error: profileErr.message };
+  }
+
+  await logAuditEvent({
+    actorId: auth.userId,
+    action: "ADMIN_CREATE_EMPLOYEE",
+    entityType: "profiles",
+    entityId: created.user.id,
+    newData: {
+      email,
+      full_name: fullName,
+      employee_id: empId,
+      role: params.role,
+      account_type: "ORGANIZATION",
+    },
+  });
+
+  revalidatePath("/admin");
   revalidatePath("/admin/employees");
   return { ok: true as const };
 }

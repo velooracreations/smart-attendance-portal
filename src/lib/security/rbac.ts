@@ -125,7 +125,9 @@ export async function getApiAuthContext(): Promise<
   return { ok: true, userId: user.id, profile: profile as Profile };
 }
 
-export async function getActivePolicyAndOrgSettings(): Promise<{
+export async function getActivePolicyAndOrgSettings(
+  profile?: Profile | null
+): Promise<{
   policy: AttendancePolicy;
   orgSettings: OrganizationSettings;
 }> {
@@ -147,8 +149,34 @@ export async function getActivePolicyAndOrgSettings(): Promise<{
       .maybeSingle(),
   ]);
 
-  return {
-    policy: (policyRow as AttendancePolicy) ?? DEFAULT_POLICY_FALLBACK,
-    orgSettings: (orgRow as OrganizationSettings) ?? DEFAULT_ORG_SETTINGS_FALLBACK,
-  };
+  let policy = (policyRow as AttendancePolicy) ?? DEFAULT_POLICY_FALLBACK;
+  let orgSettings = (orgRow as OrganizationSettings) ?? DEFAULT_ORG_SETTINGS_FALLBACK;
+
+  // In PERSONAL mode, apply the user's own work schedule and weekly off preferences if configured
+  if (profile?.account_type === "PERSONAL" && profile.personal_policy) {
+    const pp = profile.personal_policy;
+    policy = {
+      ...policy,
+      office_start_time: pp.office_start_time || policy.office_start_time,
+      office_close_time: pp.office_close_time || policy.office_close_time,
+      required_daily_hours:
+        typeof pp.required_daily_hours === "number"
+          ? pp.required_daily_hours
+          : policy.required_daily_hours,
+      grace_period_minutes:
+        typeof pp.grace_period_minutes === "number"
+          ? pp.grace_period_minutes
+          : policy.grace_period_minutes,
+    };
+    if (Array.isArray(pp.weekly_off_days)) {
+      orgSettings = {
+        ...orgSettings,
+        weekly_off_days: pp.weekly_off_days,
+        allow_user_attendance_edit: true,
+        allow_user_personal_holidays: true,
+      };
+    }
+  }
+
+  return { policy, orgSettings };
 }

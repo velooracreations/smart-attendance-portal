@@ -34,7 +34,12 @@ export default async function ReportsPage({
       allEmployees.find((p) => p.id === targetUserId) ?? profile;
   }
 
-  const bundle = await fetchUserMonthlyBundle(targetProfile.id, year, month);
+  const bundle = await fetchUserMonthlyBundle(
+    targetProfile.id,
+    year,
+    month,
+    targetProfile
+  );
 
   return (
     <ReportsClient

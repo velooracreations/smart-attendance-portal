@@ -42,9 +42,15 @@ interface LeavesClientProps {
   userId: string;
   todayIST: string;
   leaves: LeaveApplication[];
+  isPersonal: boolean;
 }
 
-export function LeavesClient({ userId, todayIST, leaves }: LeavesClientProps) {
+export function LeavesClient({
+  userId,
+  todayIST,
+  leaves,
+  isPersonal,
+}: LeavesClientProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
 
@@ -78,7 +84,11 @@ export function LeavesClient({ userId, todayIST, leaves }: LeavesClientProps) {
       toast.error(res.error);
       return;
     }
-    toast.success("Leave application submitted for approval.");
+    toast.success(
+      isPersonal
+        ? "Personal leave recorded."
+        : "Leave application submitted for approval."
+    );
     reset();
     setShowForm(false);
     router.refresh();
@@ -100,12 +110,14 @@ export function LeavesClient({ userId, todayIST, leaves }: LeavesClientProps) {
         <div>
           <h1 className="text-2xl font-bold text-[#172554]">Leave Management</h1>
           <p className="text-sm text-slate-600">
-            Apply for Casual, Sick, Paid, Unpaid, Emergency, or Half-Day leaves. Only
-            approved leaves count toward monthly attendance.
+            {isPersonal
+              ? "Log your personal Casual, Sick, Paid, Unpaid, or Half-Day leaves directly."
+              : "Apply for Casual, Sick, Paid, Unpaid, Emergency, or Half-Day leaves. Only approved leaves count toward monthly attendance."}
           </p>
         </div>
         <Button onClick={() => setShowForm((s) => !s)}>
-          <Plus className="h-4 w-4" /> {showForm ? "Close Form" : "Apply for Leave"}
+          <Plus className="h-4 w-4" />{" "}
+          {showForm ? "Close Form" : isPersonal ? "Record Leave" : "Apply for Leave"}
         </Button>
       </div>
 
@@ -271,14 +283,14 @@ export function LeavesClient({ userId, todayIST, leaves }: LeavesClientProps) {
                     )}
                   </div>
 
-                  {leave.status === "PENDING" && (
+                  {(leave.status === "PENDING" || isPersonal) && (
                     <Button
                       variant="outline"
                       size="sm"
                       className="text-[#DC2626] border-red-200 hover:bg-red-50 self-start sm:self-center"
                       onClick={() => handleDelete(leave.id)}
                     >
-                      <Trash2 className="h-4 w-4" /> Withdraw
+                      <Trash2 className="h-4 w-4" /> {isPersonal ? "Delete" : "Withdraw"}
                     </Button>
                   )}
                 </div>
