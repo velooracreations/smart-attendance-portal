@@ -241,7 +241,9 @@ export default function RegisterPage() {
               </p>
               <div className="pt-2">
                 <Button className="w-full" asChild>
-                  <Link href="/login">Sign In with Admin-Issued Credentials</Link>
+                  <Link href="/login?tab=organization">
+                    Sign In with Admin-Issued Credentials
+                  </Link>
                 </Button>
               </div>
             </div>

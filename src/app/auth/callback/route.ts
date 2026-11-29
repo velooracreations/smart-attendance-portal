@@ -38,8 +38,23 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && data.user) {
+      const provider = data.user.app_metadata?.provider;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("account_type")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      // Organization accounts must use email & password on the Organization tab (no Google sign-in)
+      if (provider === "google" && profile?.account_type === "ORGANIZATION") {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(
+          `${requestOrigin}/login?tab=organization&error=org_no_google`
+        );
+      }
+
       return NextResponse.redirect(`${requestOrigin}${safeNext}`);
     }
   }
