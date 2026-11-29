@@ -44,11 +44,16 @@ export default function RegisterPage() {
     }
 
     const supabase = createClient();
+    // Use configured app URL so email verification links point to production,
+    // not localhost when testing locally.
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+      window.location.origin;
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        emailRedirectTo: `${appUrl}/auth/callback?next=/dashboard`,
         data: {
           full_name: values.fullName,
         },
@@ -76,10 +81,13 @@ export default function RegisterPage() {
     }
     setOauthLoading(true);
     const supabase = createClient();
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+      window.location.origin;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        redirectTo: `${appUrl}/auth/callback?next=/dashboard`,
       },
     });
     if (error) {

@@ -129,7 +129,13 @@ function LoginFormContent() {
     }
     setOauthLoading(true);
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+    // Always use the configured app URL (env var) so OAuth works from any origin
+    // (localhost, Vercel preview, production). Falls back to current origin only
+    // as a last resort so local dev without .env.local still functions.
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+      window.location.origin;
+    const redirectTo = `${appUrl}/auth/callback?next=${encodeURIComponent(
       nextPath
     )}`;
 
