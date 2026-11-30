@@ -195,7 +195,6 @@ export function PortalShell({
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
             const isPending = navigatingHref === item.href;
-            const active = isCurrent || isPending;
             return (
               <Link
                 key={item.href}
@@ -209,17 +208,28 @@ export function PortalShell({
                 }}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all relative",
-                  active
+                  isCurrent
                     ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-semibold shadow-sm shadow-blue-500/25"
+                    : isPending
+                    ? "bg-blue-50/90 text-blue-700 font-semibold border border-blue-200/80 shadow-2xs"
                     : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
                 )}
               >
-                <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-white" : "text-slate-400")} />
+                <item.icon
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    isCurrent
+                      ? "text-white"
+                      : isPending
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  )}
+                />
                 <span className="truncate">{item.label}</span>
-                {isPending && (
+                {isPending && !isCurrent && (
                   <span className="ml-auto flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
                   </span>
                 )}
               </Link>
@@ -240,7 +250,6 @@ export function PortalShell({
                   ? pathname === "/admin"
                   : pathname.startsWith(item.href);
               const isPending = navigatingHref === item.href;
-              const active = isCurrent || isPending;
               return (
                 <Link
                   key={item.href}
@@ -254,17 +263,28 @@ export function PortalShell({
                   }}
                   className={cn(
                     "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all relative",
-                    active
+                    isCurrent
                       ? "bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white font-semibold shadow-sm shadow-slate-900/20"
+                      : isPending
+                      ? "bg-slate-100 text-slate-900 font-semibold border border-slate-300/80 shadow-2xs"
                       : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
                   )}
                 >
-                  <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-white" : "text-slate-400")} />
+                  <item.icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-colors",
+                      isCurrent
+                        ? "text-white"
+                        : isPending
+                        ? "text-slate-900"
+                        : "text-slate-400"
+                    )}
+                  />
                   <span className="truncate">{item.label}</span>
-                  {isPending && (
+                  {isPending && !isCurrent && (
                     <span className="ml-auto flex h-2 w-2 relative">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-slate-900" />
                     </span>
                   )}
                 </Link>
@@ -395,7 +415,9 @@ export function PortalShell({
           <div
             role="progressbar"
             aria-label="Loading page"
-            className="fixed top-0 inset-x-0 z-50 h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 shadow-[0_0_8px_#2563eb] animate-pulse transition-all"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="fixed top-0 inset-x-0 z-50 h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 shadow-[0_0_8px_#2563eb] animate-pulse transition-all pointer-events-none"
           />
         )}
 
@@ -470,7 +492,10 @@ export function PortalShell({
                             onClick={() => {
                               markOneRead(n.id);
                               setNotifOpen(false);
-                              if (n.action_url) router.push(n.action_url);
+                              if (n.action_url) {
+                                setNavigatingHref(n.action_url);
+                                router.push(n.action_url);
+                              }
                             }}
                             className={cn(
                               "w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors",
@@ -521,14 +546,14 @@ export function PortalShell({
         </header>
 
         {/* Main View */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
 
-        {/* Mobile Bottom Navigation */}
+        {/* Mobile Bottom Navigation with Safe Area Insets */}
         <nav
           aria-label="Mobile Quick Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur grid grid-cols-5 h-16 no-print"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur grid grid-cols-5 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-lg"
         >
           {[
             { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -541,7 +566,6 @@ export function PortalShell({
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
             const isPending = navigatingHref === item.href;
-            const active = isCurrent || isPending;
             return (
               <Link
                 key={item.href}
@@ -554,12 +578,16 @@ export function PortalShell({
                 }}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors relative",
-                  active ? "text-[#2563EB] font-semibold" : "text-slate-500 hover:text-slate-800"
+                  isCurrent
+                    ? "text-[#2563EB] font-bold"
+                    : isPending
+                    ? "text-blue-500 font-semibold animate-pulse"
+                    : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 <item.icon className="h-5 w-5" />
                 <span>{item.label}</span>
-                {isPending && (
+                {isPending && !isCurrent && (
                   <span className="absolute top-2 right-4 flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-600" />

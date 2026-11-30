@@ -446,6 +446,10 @@ export async function adminSaveOrgSettingsAction(rawInput: unknown) {
   invalidateBaselineSettingsCache();
   revalidatePath("/admin/settings");
   revalidatePath("/dashboard");
+  revalidatePath("/attendance");
+  revalidatePath("/calendar");
+  revalidatePath("/site-visits");
+  revalidatePath("/reports");
   return { ok: true as const };
 }
 
@@ -509,6 +513,10 @@ export async function adminSaveAttendancePolicyAction(rawInput: unknown) {
 
   invalidateBaselineSettingsCache();
   revalidatePath("/admin/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/attendance");
+  revalidatePath("/calendar");
+  revalidatePath("/site-visits");
   revalidatePath("/reports");
   return { ok: true as const };
 }
