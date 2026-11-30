@@ -88,6 +88,11 @@ export default function RegisterPage() {
       provider: "google",
       options: {
         redirectTo: `${appUrl}/auth/callback?next=/dashboard`,
+        queryParams: {
+          access_type: "online",
+          prompt: "select_account",
+        },
+        scopes: "email profile",
       },
     });
     if (error) {

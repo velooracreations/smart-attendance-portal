@@ -141,7 +141,14 @@ function LoginFormContent() {
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo },
+      options: {
+        redirectTo,
+        queryParams: {
+          access_type: "online",
+          prompt: "select_account",
+        },
+        scopes: "email profile",
+      },
     });
 
     if (error) {
