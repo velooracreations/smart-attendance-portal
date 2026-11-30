@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getMonthDatesIST, getTodayISTDate } from "@/lib/calculations/ist-time";
 import {
@@ -15,12 +16,12 @@ import type {
   TravelRecord,
 } from "@/types/portal";
 
-export async function fetchUserMonthlyBundle(
+export const fetchUserMonthlyBundle = cache(async (
   userId: string,
   year: number,
   month: number,
   profile?: import("@/types/portal").Profile | null
-) {
+) => {
   const supabase = await createClient();
   const dates = getMonthDatesIST(year, month);
   const startDate = dates[0];
@@ -146,4 +147,4 @@ export async function fetchUserMonthlyBundle(
     summary,
     resolvedDays,
   };
-}
+});

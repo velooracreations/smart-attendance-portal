@@ -81,11 +81,61 @@ export function PortalShell({
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
   const [notifications, setNotifications] =
     useState<PortalNotification[]>(initialNotifications);
   const [istClock, setIstClock] = useState<string>(() =>
     formatIST(new Date(), "dd MMM yyyy, hh:mm a")
   );
+
+  useEffect(() => {
+    setNavigatingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navigatingHref) return;
+
+    // Safety timeout: auto-clear after 6s in case navigation is aborted or network drops
+    const timeout = setTimeout(() => {
+      setNavigatingHref(null);
+    }, 6000);
+
+    const onPopState = () => {
+      setNavigatingHref(null);
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [navigatingHref]);
+
+  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest("a") as HTMLAnchorElement | null;
+    if (!anchor || !anchor.href) return;
+
+    try {
+      const url = new URL(anchor.href, window.location.origin);
+      if (url.origin === window.location.origin) {
+        const targetPath = url.pathname;
+        if (
+          targetPath &&
+          targetPath !== pathname &&
+          !anchor.target &&
+          !anchor.hasAttribute("download") &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.shiftKey
+        ) {
+          setNavigatingHref(targetPath);
+        }
+      }
+    } catch {
+      // Ignore invalid URLs
+    }
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -141,16 +191,24 @@ export function PortalShell({
         </p>
         <nav className="space-y-1" aria-label="Main Navigation">
           {USER_NAV_ITEMS.map((item) => {
-            const active =
+            const isCurrent =
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isPending = navigatingHref === item.href;
+            const active = isCurrent || isPending;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onNavigate}
+                prefetch={true}
+                onClick={() => {
+                  if (item.href !== pathname) {
+                    setNavigatingHref(item.href);
+                  }
+                  onNavigate?.();
+                }}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all",
+                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all relative",
                   active
                     ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-semibold shadow-sm shadow-blue-500/25"
                     : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
@@ -158,6 +216,12 @@ export function PortalShell({
               >
                 <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-white" : "text-slate-400")} />
                 <span className="truncate">{item.label}</span>
+                {isPending && (
+                  <span className="ml-auto flex h-2 w-2 relative">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -171,17 +235,25 @@ export function PortalShell({
           </p>
           <nav className="space-y-1" aria-label="Admin Navigation">
             {ADMIN_NAV_ITEMS.map((item) => {
-              const active =
+              const isCurrent =
                 item.href === "/admin"
                   ? pathname === "/admin"
                   : pathname.startsWith(item.href);
+              const isPending = navigatingHref === item.href;
+              const active = isCurrent || isPending;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={onNavigate}
+                  prefetch={true}
+                  onClick={() => {
+                    if (item.href !== pathname) {
+                      setNavigatingHref(item.href);
+                    }
+                    onNavigate?.();
+                  }}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all",
+                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all relative",
                     active
                       ? "bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white font-semibold shadow-sm shadow-slate-900/20"
                       : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
@@ -189,6 +261,12 @@ export function PortalShell({
                 >
                   <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-white" : "text-slate-400")} />
                   <span className="truncate">{item.label}</span>
+                  {isPending && (
+                    <span className="ml-auto flex h-2 w-2 relative">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -199,7 +277,7 @@ export function PortalShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
+    <div className="min-h-screen flex bg-[#F8FAFC]" onClick={handleContainerClick}>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white z-30 no-print">
         <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-100 bg-white">
@@ -311,7 +389,16 @@ export function PortalShell({
       )}
 
       {/* Main Content Wrapper */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 relative">
+        {/* Instant Route Transition Top Bar */}
+        {navigatingHref && (
+          <div
+            role="progressbar"
+            aria-label="Loading page"
+            className="fixed top-0 inset-x-0 z-50 h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 shadow-[0_0_8px_#2563eb] animate-pulse transition-all"
+          />
+        )}
+
         {/* Top Bar */}
         <header className="sticky top-0 z-20 h-16 border-b border-slate-200/70 bg-white/85 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3 min-w-0">
@@ -415,7 +502,13 @@ export function PortalShell({
 
             <Link
               href="/profile"
-              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 hover:bg-slate-50"
+              prefetch={true}
+              onClick={() => {
+                if (pathname !== "/profile") {
+                  setNavigatingHref("/profile");
+                }
+              }}
+              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 hover:bg-slate-50 transition-colors"
             >
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#172554] text-white text-xs font-bold">
                 {profile.full_name.slice(0, 2).toUpperCase()}
@@ -444,20 +537,34 @@ export function PortalShell({
             { href: "/site-visits", label: "Visits", icon: MapPin },
             { href: "/travel", label: "Travel", icon: Route },
           ].map((item) => {
-            const active =
+            const isCurrent =
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isPending = navigatingHref === item.href;
+            const active = isCurrent || isPending;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
+                onClick={() => {
+                  if (item.href !== pathname) {
+                    setNavigatingHref(item.href);
+                  }
+                }}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-[11px] font-medium",
-                  active ? "text-[#2563EB]" : "text-slate-500"
+                  "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors relative",
+                  active ? "text-[#2563EB] font-semibold" : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 <item.icon className="h-5 w-5" />
                 <span>{item.label}</span>
+                {isPending && (
+                  <span className="absolute top-2 right-4 flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-600" />
+                  </span>
+                )}
               </Link>
             );
           })}

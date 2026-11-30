@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import type {
@@ -42,10 +43,10 @@ export const DEFAULT_ORG_SETTINGS_FALLBACK: OrganizationSettings = {
   updated_at: new Date().toISOString(),
 };
 
-export async function getAuthenticatedContext(): Promise<{
+export const getAuthenticatedContext = cache(async (): Promise<{
   userId: string;
   profile: Profile;
-}> {
+}> => {
   if (!isServerSupabaseConfigured()) {
     redirect("/login?setup=required");
   }
@@ -78,7 +79,7 @@ export async function getAuthenticatedContext(): Promise<{
     userId: user.id,
     profile: profile as Profile,
   };
-}
+});
 
 export async function requireAdminContext() {
   const ctx = await getAuthenticatedContext();
@@ -125,12 +126,25 @@ export async function getApiAuthContext(): Promise<
   return { ok: true, userId: user.id, profile: profile as Profile };
 }
 
-export async function getActivePolicyAndOrgSettings(
-  profile?: Profile | null
-): Promise<{
+let cachedBaselineSettings: {
+  timestamp: number;
   policy: AttendancePolicy;
   orgSettings: OrganizationSettings;
-}> {
+} | null = null;
+
+export function invalidateBaselineSettingsCache() {
+  cachedBaselineSettings = null;
+}
+
+async function fetchBaselineSettings() {
+  const now = Date.now();
+  if (cachedBaselineSettings && now - cachedBaselineSettings.timestamp < 60_000) {
+    return {
+      policy: cachedBaselineSettings.policy,
+      orgSettings: cachedBaselineSettings.orgSettings,
+    };
+  }
+
   const supabase = await createClient();
 
   const [{ data: policyRow }, { data: orgRow }] = await Promise.all([
@@ -149,8 +163,28 @@ export async function getActivePolicyAndOrgSettings(
       .maybeSingle(),
   ]);
 
-  let policy = (policyRow as AttendancePolicy) ?? DEFAULT_POLICY_FALLBACK;
-  let orgSettings = (orgRow as OrganizationSettings) ?? DEFAULT_ORG_SETTINGS_FALLBACK;
+  const policy = (policyRow as AttendancePolicy) ?? DEFAULT_POLICY_FALLBACK;
+  const orgSettings = (orgRow as OrganizationSettings) ?? DEFAULT_ORG_SETTINGS_FALLBACK;
+
+  cachedBaselineSettings = {
+    timestamp: now,
+    policy,
+    orgSettings,
+  };
+
+  return { policy, orgSettings };
+}
+
+export const getActivePolicyAndOrgSettings = cache(async (
+  profile?: Profile | null
+): Promise<{
+  policy: AttendancePolicy;
+  orgSettings: OrganizationSettings;
+}> => {
+  const { policy: basePolicy, orgSettings: baseOrg } = await fetchBaselineSettings();
+
+  let policy: AttendancePolicy = { ...basePolicy };
+  let orgSettings: OrganizationSettings = { ...baseOrg };
 
   // In PERSONAL mode, apply the user's own work schedule and weekly off preferences if configured
   if (profile?.account_type === "PERSONAL" && profile.personal_policy) {
@@ -179,4 +213,4 @@ export async function getActivePolicyAndOrgSettings(
   }
 
   return { policy, orgSettings };
-}
+});

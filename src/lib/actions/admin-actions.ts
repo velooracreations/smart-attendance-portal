@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getActivePolicyAndOrgSettings,
   getApiAuthContext,
+  invalidateBaselineSettingsCache,
 } from "@/lib/security/rbac";
 import { createInAppNotification, logAuditEvent } from "@/lib/security/audit";
 import { evaluateAttendanceMetrics } from "@/lib/calculations/attendance-rules";
@@ -442,6 +443,7 @@ export async function adminSaveOrgSettingsAction(rawInput: unknown) {
     newData: payload,
   });
 
+  invalidateBaselineSettingsCache();
   revalidatePath("/admin/settings");
   revalidatePath("/dashboard");
   return { ok: true as const };
@@ -505,6 +507,7 @@ export async function adminSaveAttendancePolicyAction(rawInput: unknown) {
     newData: payload,
   });
 
+  invalidateBaselineSettingsCache();
   revalidatePath("/admin/settings");
   revalidatePath("/reports");
   return { ok: true as const };
