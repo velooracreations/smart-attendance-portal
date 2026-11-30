@@ -28,13 +28,21 @@ export interface DayBarMeta {
 }
 
 export function getDayBarMeta(d: DailyResolvedDay): DayBarMeta {
-  const isShortOrEarlyLeave =
+  const workedMinutes = d.record?.total_working_minutes ?? 0;
+  const isFullDayWorked = workedMinutes >= 480; // Completed 8h or more
+
+  const hasExplicitLeaveApplication =
     d.approvedLeave?.leave_type === "SHORT_LEAVE" ||
     d.approvedLeave?.leave_type === "EARLY_LEAVE" ||
     d.approvedLeave?.duration_type === "SHORT_LEAVE" ||
-    Boolean(d.record?.is_early_departure) ||
     Boolean(d.record?.remarks?.toLowerCase().includes("early leave")) ||
     Boolean(d.record?.remarks?.toLowerCase().includes("short leave"));
+
+  // Only classify as Short / Early Leave if explicitly logged as such,
+  // or if early departure occurred without completing full 8h working hours
+  const isShortOrEarlyLeave =
+    hasExplicitLeaveApplication ||
+    (Boolean(d.record?.is_early_departure) && !isFullDayWorked);
 
   if (isShortOrEarlyLeave) {
     return {
