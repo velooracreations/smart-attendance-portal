@@ -310,7 +310,7 @@ export function PortalShell({
             />
           ) : (
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0F172A] to-[#2563EB] text-white font-black text-sm shrink-0 shadow-xs">
-              <Building2 className="h-4.5 w-4.5" />
+              <Building2 className="h-5 w-5" />
             </div>
           )}
           <div className="min-w-0">
@@ -369,38 +369,62 @@ export function PortalShell({
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer - Native App Slide-Over Sheet */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-xl z-10">
-            <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200">
-              <span className="font-bold text-[#172554] text-sm truncate">
-                {orgSettings.organization_name}
-              </span>
+          <div className="relative w-80 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10 rounded-r-3xl border-r border-slate-200/80 overflow-hidden">
+            {/* Native User Profile Header Card */}
+            <div className="p-4 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#1E1B4B] text-white relative">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+                className="absolute right-3.5 top-3.5 p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 transition-colors"
                 aria-label="Close navigation menu"
               >
                 <X className="h-5 w-5" />
               </button>
+              <div className="flex items-center gap-3 pt-1">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-extrabold text-sm shadow-md ring-2 ring-white/20">
+                  {profile.full_name.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1 pr-6">
+                  <p className="text-sm font-bold text-white truncate">
+                    {profile.full_name}
+                  </p>
+                  <p className="text-[11px] text-slate-300 truncate">
+                    {profile.account_type === "PERSONAL"
+                      ? "Personal Workspace"
+                      : profile.employee_id || "Organization Member"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-white/10 text-[11px]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">
+                  <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" />
+                  {profile.role === "ADMIN" ? "Super Admin" : profile.account_type === "PERSONAL" ? "Personal Mode" : "Staff"}
+                </span>
+                <span className="font-mono text-slate-300 text-[10px]">{istClock.split(",")[0]}</span>
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-4">
+
+            {/* Navigation items */}
+            <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
               {renderNavLinks(() => setMobileMenuOpen(false))}
             </div>
-            <div className="border-t border-slate-200 p-3">
+
+            {/* Drawer Footer */}
+            <div className="border-t border-slate-100 p-3.5 bg-slate-50/80 space-y-2">
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full justify-center text-[#DC2626] border-red-200"
+                className="w-full justify-center text-rose-600 border-rose-200/80 hover:bg-rose-50 hover:text-rose-700 rounded-xl font-semibold shadow-xs"
                 onClick={handleSignOut}
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-4 w-4 mr-1.5" />
                 Sign Out
               </Button>
             </div>
@@ -421,17 +445,35 @@ export function PortalShell({
           />
         )}
 
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 h-16 border-b border-slate-200/70 bg-white/85 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Bar - High-End Frosted Glass Mobile & Desktop */}
+        <header className="sticky top-0 z-20 h-16 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
+              className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100/80 active:bg-slate-200 transition-colors"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
+
+            {/* Mobile Brand & Live Status Indicator */}
+            <div className="flex items-center gap-2 min-w-0 lg:hidden">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0F172A] to-[#2563EB] text-white font-black text-xs shrink-0 shadow-xs">
+                <Building2 className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                  {orgSettings.organization_name}
+                </p>
+                <div className="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="font-mono">IST Live</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop IST Pill */}
             <div className="hidden sm:flex items-center gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200/80 px-3.5 py-1.5 rounded-full font-medium shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-semibold text-slate-900">IST:</span>
@@ -449,7 +491,7 @@ export function PortalShell({
                 aria-label="Notifications"
                 aria-expanded={notifOpen}
               >
-                <Bell className="h-4.5 w-4.5" />
+                <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white shadow-xs">
                     {unreadCount > 9 ? "9+" : unreadCount}
@@ -550,10 +592,10 @@ export function PortalShell({
           {children}
         </main>
 
-        {/* Mobile Bottom Navigation with Safe Area Insets */}
+        {/* Mobile Bottom Navigation with Safe Area Insets - iOS Native App Tab Bar Style */}
         <nav
           aria-label="Mobile Quick Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur grid grid-cols-5 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-lg"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/80 bg-white/92 backdrop-blur-xl grid grid-cols-5 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
         >
           {[
             { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -577,18 +619,29 @@ export function PortalShell({
                   }
                 }}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors relative",
+                  "flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium transition-all relative select-none",
                   isCurrent
                     ? "text-[#2563EB] font-bold"
                     : isPending
-                    ? "text-blue-500 font-semibold animate-pulse"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "text-blue-500 font-semibold"
+                    : "text-slate-600 hover:text-slate-900 active:scale-95"
                 )}
               >
-                <item.icon className="h-5 w-5" />
-                <span>{item.label}</span>
+                <div
+                  className={cn(
+                    "flex items-center justify-center h-8 w-11 rounded-full transition-all duration-200",
+                    isCurrent
+                      ? "bg-blue-600 text-white shadow-xs scale-105"
+                      : isPending
+                      ? "bg-blue-50 text-blue-600 animate-pulse"
+                      : "text-slate-500"
+                  )}
+                >
+                  <item.icon className="h-5 w-5" />
+                </div>
+                <span className="tracking-tight">{item.label}</span>
                 {isPending && !isCurrent && (
-                  <span className="absolute top-2 right-4 flex h-1.5 w-1.5">
+                  <span className="absolute top-1.5 right-3 flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-600" />
                   </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import type { DailyResolvedDay } from "@/lib/calculations/monthly-engine";
 import { formatISTDateLabel } from "@/lib/calculations/ist-time";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface AttendanceTrendChartProps {
@@ -137,12 +138,14 @@ export function AttendanceTrendChart({
     return resolvedDays.map((d) => {
       const meta = getDayBarMeta(d);
       const isPaid = meta.type === "PAID_LEAVE";
-      // If day has actual recorded hours, use it; if it's an approved paid leave with no check-in, allocate 8h nominal credit
-      const rawHours = d.record
-        ? Number((d.record.total_working_minutes / 60).toFixed(2))
-        : isPaid
-        ? 8
-        : 0;
+      const workedMins = d.record?.total_working_minutes ?? 0;
+      // If day has actual recorded hours, use it; if it's an approved paid leave, allocate 8h nominal credit
+      const rawHours =
+        workedMins > 0
+          ? Number((workedMins / 60).toFixed(2))
+          : isPaid
+          ? 8
+          : 0;
 
       return {
         date: d.date,
@@ -157,36 +160,82 @@ export function AttendanceTrendChart({
     });
   }, [resolvedDays]);
 
+  const [rangeMode, setRangeMode] = useState<"7d" | "all">("all");
+
+  const displayedData = useMemo(() => {
+    if (rangeMode === "7d") {
+      return chartData.slice(-7);
+    }
+    return chartData;
+  }, [chartData, rangeMode]);
+
   return (
     <Card className="border-slate-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.03)] rounded-2xl overflow-hidden">
       <CardHeader className="pb-3 border-b border-slate-100/80">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <CardTitle className="text-base font-semibold text-[#172554] tracking-tight">
-              Daily Working Hours Trend — {monthLabel}
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-base font-semibold text-[#172554] tracking-tight">
+                Daily Working Hours Trend
+              </CardTitle>
+              {/* Range Toggle - 7 Days vs Full Month */}
+              <div className="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200/70">
+                <button
+                  type="button"
+                  onClick={() => setRangeMode("7d")}
+                  className={cn(
+                    "px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all",
+                    rangeMode === "7d"
+                      ? "bg-white text-slate-900 shadow-2xs font-bold"
+                      : "text-slate-500 hover:text-slate-800"
+                  )}
+                >
+                  7 Days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRangeMode("all")}
+                  className={cn(
+                    "px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all",
+                    rangeMode === "all"
+                      ? "bg-white text-slate-900 shadow-2xs font-bold"
+                      : "text-slate-500 hover:text-slate-800"
+                  )}
+                >
+                  Month
+                </button>
+              </div>
+            </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Visual hours breakdown with color-coded status tracking
+              {rangeMode === "7d" ? "Showing recent 7 days" : `Full cycle for ${monthLabel}`} · Color-coded status tracking
             </p>
           </div>
 
           {/* Color-coded Legend */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-800 font-medium text-[11px]">
-              <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
               Present
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/80 text-purple-800 font-medium text-[11px]">
-              <span className="h-2 w-2 rounded-full bg-[#8B5CF6]" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/80 text-purple-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
               Paid Leave
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 font-medium text-[11px]">
-              <span className="h-2 w-2 rounded-full bg-[#06B6D4]" />
-              Short / Early Leave
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+              Short / Early
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 font-medium text-[11px]">
-              <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
               Half Day
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-teal-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0D9488]" />
+              Site Visit
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 font-medium text-[10px] sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+              WFH
             </span>
           </div>
         </div>
@@ -196,7 +245,7 @@ export function AttendanceTrendChart({
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={chartData}
+              data={displayedData}
               margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
             >
               <CartesianGrid
@@ -206,7 +255,8 @@ export function AttendanceTrendChart({
               />
               <XAxis
                 dataKey="day"
-                tick={{ fontSize: 11, fill: "#64748B" }}
+                tick={{ fontSize: 10, fill: "#64748B" }}
+                interval={rangeMode === "all" ? 1 : 0}
                 axisLine={false}
                 tickLine={false}
               />
@@ -251,7 +301,7 @@ export function AttendanceTrendChart({
                 }}
               />
               <Bar dataKey="hours" radius={[5, 5, 0, 0]} maxBarSize={22}>
-                {chartData.map((entry, index) => (
+                {displayedData.map((entry, index) => (
                   <Cell
                     key={`cell-${entry.date}-${index}`}
                     fill={entry.color}

@@ -20,7 +20,7 @@ import {
   formatISTTime,
   getISTDayName,
 } from "@/lib/calculations/ist-time";
-import { formatMinutesToHours } from "@/lib/utils";
+import { cn, formatMinutesToHours } from "@/lib/utils";
 import type { AttendanceRecord } from "@/types/portal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -151,64 +151,70 @@ export function TodayAttendanceWidget({
       </CardHeader>
 
       <CardContent className="p-5 sm:p-6 space-y-5">
-        {/* Metric Cards Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-4 transition-all hover:border-slate-300">
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">First Check-In</p>
-            <p className="text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight">
+        {/* Metric Cards Row - 3-Column Compact Ribbon on Mobile */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
+          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-2.5 sm:p-4 transition-all">
+            <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
+              First In
+            </p>
+            <p className="text-sm sm:text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight truncate">
               {formatISTTime(todayRecord?.check_in_at)}
             </p>
             {todayRecord?.is_late ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md mt-1.5 border border-amber-200/60">
-                Late by {todayRecord.late_arrival_minutes} mins
+              <span className="inline-flex items-center text-[9px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-1 border border-amber-200/60 truncate">
+                Late {todayRecord.late_arrival_minutes}m
               </span>
             ) : todayRecord?.check_in_at ? (
-              <span className="text-[11px] font-medium text-emerald-600 mt-1 block">
+              <span className="text-[9px] sm:text-[11px] font-medium text-emerald-600 mt-0.5 block truncate">
                 On Time
               </span>
             ) : (
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                Pending check-in
+              <span className="text-[9px] sm:text-[11px] text-slate-400 mt-0.5 block truncate">
+                Pending
               </span>
             )}
           </div>
 
-          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-4 transition-all hover:border-slate-300">
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Last Check-Out</p>
-            <p className="text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight">
+          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-2.5 sm:p-4 transition-all">
+            <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
+              Last Out
+            </p>
+            <p className="text-sm sm:text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight truncate">
               {isCheckedIn ? (
-                <span className="text-emerald-600 font-sans text-lg flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Clock Running
+                <span className="text-emerald-600 font-sans text-xs sm:text-lg flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Running
                 </span>
               ) : (
                 formatISTTime(todayRecord?.check_out_at)
               )}
             </p>
             {todayRecord?.is_early_departure && !isCheckedIn ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md mt-1.5 border border-amber-200/60">
-                Early by {todayRecord.early_departure_minutes} mins
+              <span className="inline-flex items-center text-[9px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-1 border border-amber-200/60 truncate">
+                Early {todayRecord.early_departure_minutes}m
               </span>
             ) : !isCheckedIn && todayRecord?.check_out_at ? (
-              <span className="text-[11px] font-medium text-slate-500 mt-1 block">
+              <span className="text-[9px] sm:text-[11px] font-medium text-slate-500 mt-0.5 block truncate">
                 Shift ended
               </span>
             ) : null}
           </div>
 
-          <div className="rounded-xl bg-gradient-to-br from-blue-50/70 to-indigo-50/40 border border-blue-200/70 p-4 transition-all hover:border-blue-300">
-            <p className="text-xs font-medium text-[#172554] uppercase tracking-wider">Working Duration</p>
-            <p className="text-xl font-bold text-[#2563EB] mt-1 font-mono flex items-center gap-2">
-              <Clock className="h-5 w-5 text-[#2563EB]" />
+          <div className="rounded-xl bg-gradient-to-br from-blue-50/70 to-indigo-50/40 border border-blue-200/70 p-2.5 sm:p-4 transition-all">
+            <p className="text-[10px] sm:text-xs font-semibold text-[#172554] uppercase tracking-wider truncate">
+              Duration
+            </p>
+            <p className="text-sm sm:text-xl font-bold text-[#2563EB] mt-1 font-mono flex items-center gap-1 truncate">
+              <Clock className="h-3.5 w-3.5 sm:h-5 sm:w-5 text-[#2563EB] shrink-0" />
               {formatMinutesToHours(displayedTotalMinutes)}
             </p>
             {todayRecord?.sessions && todayRecord.sessions.length > 1 ? (
-              <span className="text-[11px] font-medium text-blue-700 mt-1 block">
-                {todayRecord.sessions.length} sessions recorded
+              <span className="text-[9px] sm:text-[11px] font-medium text-blue-700 mt-0.5 block truncate">
+                {todayRecord.sessions.length} sessions
               </span>
             ) : (
-              <span className="text-[11px] text-blue-600/70 mt-1 block">
-                Active daily total
+              <span className="text-[9px] sm:text-[11px] text-blue-600/70 mt-0.5 block truncate">
+                Active total
               </span>
             )}
           </div>
@@ -271,33 +277,37 @@ export function TodayAttendanceWidget({
         )}
 
         {/* Large Aesthetic Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+        <div className="flex flex-col sm:grid sm:grid-cols-2 gap-3.5 pt-1">
           <Button
             type="button"
-            size="xl"
-            className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold shadow-md shadow-emerald-600/15 transition-all hover:scale-[1.005] active:scale-[0.995]"
+            className={cn(
+              "w-full h-12 sm:h-13 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer",
+              isCheckedIn ? "order-2 sm:order-1 opacity-70" : "order-1"
+            )}
             disabled={isCheckedIn || loading !== null}
             onClick={handleCheckIn}
           >
             {loading === "in" ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin mr-1.5" />
             ) : (
-              <LogIn className="h-5 w-5" />
+              <LogIn className="h-5 w-5 mr-1.5" />
             )}
             {todayRecord && !isCheckedIn ? "CHECK IN AGAIN (SPLIT SHIFT)" : "CHECK IN (IST)"}
           </Button>
 
           <Button
             type="button"
-            size="xl"
-            className="w-full rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-semibold shadow-md shadow-rose-600/15 transition-all hover:scale-[1.005] active:scale-[0.995]"
+            className={cn(
+              "w-full h-12 sm:h-13 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold text-sm sm:text-base shadow-md shadow-rose-600/20 active:scale-[0.98] transition-all cursor-pointer",
+              isCheckedIn ? "order-1 sm:order-2 ring-2 ring-rose-300 shadow-rose-600/30" : "order-2 opacity-70"
+            )}
             disabled={!isCheckedIn || loading !== null}
             onClick={handleCheckOut}
           >
             {loading === "out" ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin mr-1.5" />
             ) : (
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-5 w-5 mr-1.5" />
             )}
             CHECK OUT
           </Button>
