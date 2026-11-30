@@ -47,6 +47,8 @@ export function TodayAttendanceWidget({
     "PRESENT"
   );
   const [locationText, setLocationText] = useState("");
+  const [isEarlyLeave, setIsEarlyLeave] = useState(false);
+  const [earlyLeaveReason, setEarlyLeaveReason] = useState("");
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   const openSession = todayRecord?.sessions?.find((s) => !s.check_out_at) ?? null;
@@ -96,6 +98,8 @@ export function TodayAttendanceWidget({
     setLoading("out");
     const res = await checkOutAction({
       locationText: locationText.trim() || undefined,
+      isEarlyLeave,
+      earlyLeaveReason: isEarlyLeave ? earlyLeaveReason.trim() : undefined,
     });
     setLoading(null);
 
@@ -104,7 +108,13 @@ export function TodayAttendanceWidget({
       return;
     }
 
-    toast.success("Checked out successfully (IST)");
+    toast.success(
+      isEarlyLeave
+        ? "Checked out with Early Leave recorded (IST)"
+        : "Checked out successfully (IST)"
+    );
+    setIsEarlyLeave(false);
+    setEarlyLeaveReason("");
     router.refresh();
   };
 
@@ -196,6 +206,31 @@ export function TodayAttendanceWidget({
             />
           </div>
         </div>
+
+        {/* Early Leave Option for Active Session */}
+        {isCheckedIn && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isEarlyLeave}
+                onChange={(e) => setIsEarlyLeave(e.target.checked)}
+                className="h-4 w-4 rounded border-amber-300 text-[#2563EB] focus:ring-blue-500"
+              />
+              <span className="text-xs font-semibold text-amber-900">
+                Mark as Early Leave / Early Departure
+              </span>
+            </label>
+            {isEarlyLeave && (
+              <Input
+                placeholder="Reason for early departure (e.g. Doctor appointment, Personal emergency)"
+                value={earlyLeaveReason}
+                onChange={(e) => setEarlyLeaveReason(e.target.value)}
+                className="text-xs bg-white border-amber-300"
+              />
+            )}
+          </div>
+        )}
 
         {/* Large Mobile-Friendly Action Buttons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

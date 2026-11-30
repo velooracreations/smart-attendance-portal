@@ -22,7 +22,9 @@ export type LeaveType =
   | 'PAID'
   | 'UNPAID'
   | 'EMERGENCY'
-  | 'HALF_DAY';
+  | 'HALF_DAY'
+  | 'SHORT_LEAVE'
+  | 'EARLY_LEAVE';
 
 export type HolidayType =
   | 'NATIONAL'
@@ -177,7 +179,7 @@ export interface LeaveApplication {
   leave_type: LeaveType;
   from_date: string;
   to_date: string;
-  duration_type: 'FULL_DAY' | 'HALF_DAY';
+  duration_type: 'FULL_DAY' | 'HALF_DAY' | 'SHORT_LEAVE' | 'HOURLY';
   total_days: number;
   reason: string;
   attachment_path: string | null;

@@ -64,11 +64,22 @@ export const manualAttendanceSchema = z.object({
 
 export const leaveApplicationSchema = z
   .object({
-    leaveType: z.enum(["CASUAL", "SICK", "PAID", "UNPAID", "EMERGENCY", "HALF_DAY"]),
+    leaveType: z.enum([
+      "CASUAL",
+      "SICK",
+      "PAID",
+      "UNPAID",
+      "EMERGENCY",
+      "HALF_DAY",
+      "SHORT_LEAVE",
+      "EARLY_LEAVE",
+    ]),
     fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Select start date"),
     toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Select end date"),
-    durationType: z.enum(["FULL_DAY", "HALF_DAY"]).default("FULL_DAY"),
-    reason: z.string().trim().min(5, "Provide a clear reason (min 5 characters)").max(1000),
+    durationType: z
+      .enum(["FULL_DAY", "HALF_DAY", "SHORT_LEAVE", "HOURLY"])
+      .default("FULL_DAY"),
+    reason: z.string().trim().min(3, "Provide a clear reason (min 3 characters)").max(1000),
     attachmentPath: z.string().optional().nullable(),
   })
   .refine((d) => d.toDate >= d.fromDate, {

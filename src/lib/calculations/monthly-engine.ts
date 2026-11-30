@@ -134,6 +134,12 @@ export function resolveMonthDays(params: {
         approvedLeave.leave_type === "HALF_DAY"
       ) {
         effectiveStatus = "HALF_DAY";
+      } else if (
+        approvedLeave.duration_type === "SHORT_LEAVE" ||
+        approvedLeave.leave_type === "SHORT_LEAVE" ||
+        approvedLeave.leave_type === "EARLY_LEAVE"
+      ) {
+        effectiveStatus = record ? record.status : "HALF_DAY";
       } else if (approvedLeave.leave_type === "UNPAID") {
         effectiveStatus = "UNPAID_LEAVE";
       } else {

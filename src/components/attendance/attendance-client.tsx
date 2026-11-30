@@ -243,6 +243,11 @@ export function AttendanceClient({
                               Correction Pending
                             </span>
                           )}
+                          {rec.remarks && (
+                            <span className="block text-[11px] text-slate-500 mt-1 max-w-[180px] truncate" title={rec.remarks}>
+                              {rec.remarks}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 px-3 font-mono text-xs text-slate-700">
                           {formatISTTime(rec.check_in_at)}

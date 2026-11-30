@@ -22,10 +22,21 @@ export async function submitLeaveAction(rawInput: unknown) {
   const input = parsed.data;
   const daysDiff =
     differenceInCalendarDays(parseISO(input.toDate), parseISO(input.fromDate)) + 1;
-  const totalDays =
-    input.durationType === "HALF_DAY" || input.leaveType === "HALF_DAY"
-      ? 0.5
-      : Math.max(1, daysDiff);
+
+  let totalDays = Math.max(1, daysDiff);
+  if (
+    input.leaveType === "SHORT_LEAVE" ||
+    input.leaveType === "EARLY_LEAVE" ||
+    input.durationType === "SHORT_LEAVE" ||
+    input.durationType === "HOURLY"
+  ) {
+    totalDays = 0.25;
+  } else if (
+    input.durationType === "HALF_DAY" ||
+    input.leaveType === "HALF_DAY"
+  ) {
+    totalDays = 0.5;
+  }
 
   const isPersonal = auth.profile.account_type === "PERSONAL";
   const initialStatus = isPersonal ? "APPROVED" : "PENDING";

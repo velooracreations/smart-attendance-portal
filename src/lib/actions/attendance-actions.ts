@@ -175,6 +175,8 @@ export async function checkOutAction(payload?: {
   locationText?: string;
   remarks?: string;
   breakMinutes?: number;
+  isEarlyLeave?: boolean;
+  earlyLeaveReason?: string;
 }) {
   const auth = await getApiAuthContext();
   if (!auth.ok) return { ok: false as const, error: auth.error };
@@ -304,6 +306,18 @@ export async function checkOutAction(payload?: {
     finalStatus = record.status as AttendanceStatus;
   }
 
+  const isEarlyRequested = Boolean(payload?.isEarlyLeave);
+  const earlyReason = payload?.earlyLeaveReason?.trim();
+  const effectiveEarlyDeparture = metrics.isEarlyDeparture || isEarlyRequested;
+
+  let combinedRemarks = payload?.remarks?.trim() || record.remarks || "";
+  if (isEarlyRequested) {
+    const earlyNote = earlyReason ? `Early Leave: ${earlyReason}` : "Early Leave";
+    combinedRemarks = combinedRemarks
+      ? `${combinedRemarks} | ${earlyNote}`
+      : earlyNote;
+  }
+
   const { error: recordUpdateErr } = await supabase
     .from("attendance_records")
     .update({
@@ -313,14 +327,30 @@ export async function checkOutAction(payload?: {
       late_arrival_minutes: protectedStatus ? 0 : record.late_arrival_minutes,
       is_late: protectedStatus ? false : record.is_late,
       early_departure_minutes: metrics.earlyDepartureMinutes,
-      is_early_departure: metrics.isEarlyDeparture,
+      is_early_departure: effectiveEarlyDeparture,
       status: finalStatus,
-      remarks: payload?.remarks?.trim() || record.remarks,
+      remarks: combinedRemarks || null,
     })
     .eq("id", record.id);
 
   if (recordUpdateErr) {
     return { ok: false as const, error: recordUpdateErr.message };
+  }
+
+  // If Early Leave was requested in Personal Mode, auto-record in leave applications
+  if (isEarlyRequested && auth.profile.account_type === "PERSONAL") {
+    await supabase.from("leave_applications").insert({
+      user_id: auth.userId,
+      leave_type: "EARLY_LEAVE",
+      from_date: todayIST,
+      to_date: todayIST,
+      duration_type: "SHORT_LEAVE",
+      total_days: 0.25,
+      reason: earlyReason || "Early departure recorded during checkout",
+      status: "APPROVED",
+      reviewed_at: checkOutISO,
+      review_remarks: "Self-recorded Early Leave (Personal Mode)",
+    });
   }
 
   await createInAppNotification({
