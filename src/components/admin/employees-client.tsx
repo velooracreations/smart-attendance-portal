@@ -3,7 +3,18 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, Search, UserCheck, UserPlus, UserX } from "lucide-react";
+import {
+  Building2,
+  Contact,
+  FileSpreadsheet,
+  Mail,
+  Phone,
+  Search,
+  UserCheck,
+  UserPlus,
+  UserX,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   adminCreateEmployeeAction,
@@ -43,6 +54,9 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">(
     "ALL"
   );
+  const [typeFilter, setTypeFilter] = useState<
+    "ALL" | "ORGANIZATION" | "PERSONAL"
+  >("ALL");
 
   // Edit metadata modal
   const [editing, setEditing] = useState<Profile | null>(null);
@@ -62,8 +76,18 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
   const [newRole, setNewRole] = useState<"USER" | "ADMIN">("USER");
   const [creating, setCreating] = useState(false);
 
+  const orgCount = useMemo(
+    () => employees.filter((e) => e.account_type === "ORGANIZATION").length,
+    [employees]
+  );
+  const personalCount = useMemo(
+    () => employees.filter((e) => e.account_type === "PERSONAL").length,
+    [employees]
+  );
+
   const filtered = useMemo(() => {
     return employees.filter((e) => {
+      if (typeFilter !== "ALL" && e.account_type !== typeFilter) return false;
       if (statusFilter === "ACTIVE" && !e.is_active) return false;
       if (statusFilter === "INACTIVE" && e.is_active) return false;
       if (search.trim()) {
@@ -71,13 +95,14 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
         return (
           e.full_name.toLowerCase().includes(q) ||
           e.email.toLowerCase().includes(q) ||
+          (e.phone ?? "").toLowerCase().includes(q) ||
           (e.employee_id ?? "").toLowerCase().includes(q) ||
           (e.department ?? "").toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [employees, search, statusFilter]);
+  }, [employees, search, statusFilter, typeFilter]);
 
   const handleToggleActive = async (emp: Profile) => {
     const res = await adminToggleUserActiveAction(emp.id, !emp.is_active);
@@ -144,15 +169,60 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#172554]">Employee Management</h1>
+          <h1 className="text-2xl font-bold text-[#172554] tracking-tight">User &amp; Employee Directory</h1>
           <p className="text-sm text-slate-600">
-            Register organization employees, assign Employee IDs, activate/deactivate
-            accounts, and inspect monthly reports.
+            Manage organization employees, inspect personal accounts, and assign metadata.
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <UserPlus className="h-4 w-4" /> Register Organization Employee
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/admin/personal-accounts">
+              <Contact className="h-4 w-4" /> Personal Accounts Directory ({personalCount})
+            </Link>
+          </Button>
+          <Button onClick={() => setCreateOpen(true)}>
+            <UserPlus className="h-4 w-4" /> Register Organization Employee
+          </Button>
+        </div>
+      </div>
+
+      {/* Account Type Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setTypeFilter("ALL")}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+            typeFilter === "ALL"
+              ? "bg-[#172554] text-white border-[#172554] shadow-xs"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          All Users ({employees.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTypeFilter("ORGANIZATION")}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+            typeFilter === "ORGANIZATION"
+              ? "bg-[#2563EB] text-white border-[#2563EB] shadow-xs"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          <Building2 className="h-3.5 w-3.5" />
+          Organization Employees ({orgCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTypeFilter("PERSONAL")}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+            typeFilter === "PERSONAL"
+              ? "bg-teal-700 text-white border-teal-700 shadow-xs"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Personal Accounts ({personalCount})
+        </button>
       </div>
 
       <Card>
@@ -163,7 +233,7 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
               aria-label="Search employees"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email, Employee ID, department..."
+              placeholder="Search by name, email, phone, Employee ID, department..."
               className="pl-9"
             />
           </div>
@@ -217,11 +287,24 @@ export function EmployeesClient({ employees }: { employees: Profile[] }) {
                   </Badge>
                   <Badge variant="outline">{emp.employee_id || "No ID"}</Badge>
                 </div>
-                <p className="text-xs text-slate-600">
-                  {emp.email}
-                  {emp.department ? ` · ${emp.department}` : ""}
-                  {emp.designation ? ` · ${emp.designation}` : ""}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 pt-0.5">
+                  <span className="flex items-center gap-1">
+                    <Mail className="h-3.5 w-3.5 text-blue-600" />
+                    <a href={`mailto:${emp.email}`} className="hover:underline text-blue-600">
+                      {emp.email}
+                    </a>
+                  </span>
+                  {emp.phone && (
+                    <span className="flex items-center gap-1">
+                      <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                      <a href={`tel:${emp.phone}`} className="hover:underline text-emerald-700 font-medium">
+                        {emp.phone}
+                      </a>
+                    </span>
+                  )}
+                  {emp.department && <span>· Dept: {emp.department}</span>}
+                  {emp.designation && <span>· {emp.designation}</span>}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-2">

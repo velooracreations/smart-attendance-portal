@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Clock,
+  Compass,
+  FileText,
   Loader2,
   LogIn,
   LogOut,
   MapPin,
-  PenSquare,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { checkInAction, checkOutAction } from "@/lib/actions/attendance-actions";
@@ -119,65 +121,101 @@ export function TodayAttendanceWidget({
   };
 
   return (
-    <Card className="border-slate-200 overflow-hidden">
-      <CardHeader className="bg-[#172554] text-white pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <Card className="rounded-2xl border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.03)] overflow-hidden bg-white">
+      {/* Modern Gradient Card Header */}
+      <CardHeader className="bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E1B4B] text-white p-5 sm:p-6 relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-blue-200 uppercase tracking-wider">
-              Today&apos;s Attendance (IST)
-            </p>
-            <CardTitle className="text-xl text-white mt-1">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
+              <p className="text-xs font-semibold text-blue-200 uppercase tracking-widest">
+                Real-Time Attendance (IST)
+              </p>
+            </div>
+            <CardTitle className="text-xl sm:text-2xl text-white mt-1.5 font-bold tracking-tight">
               {formatISTDateLabel(todayIST)} · {getISTDayName(todayIST)}
             </CardTitle>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-2.5">
+            {isCheckedIn && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 backdrop-blur-xs">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                Active Session
+              </span>
+            )}
             <AttendanceStatusBadge status={todayRecord?.status ?? "UNMARKED"} />
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
-            <p className="text-xs font-medium text-slate-600">First Check-In</p>
-            <p className="text-lg font-bold text-slate-900 mt-1 font-mono">
+        {/* Metric Cards Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-4 transition-all hover:border-slate-300">
+            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">First Check-In</p>
+            <p className="text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight">
               {formatISTTime(todayRecord?.check_in_at)}
             </p>
-            {todayRecord?.is_late && (
-              <p className="text-[11px] font-medium text-amber-700 mt-0.5">
+            {todayRecord?.is_late ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md mt-1.5 border border-amber-200/60">
                 Late by {todayRecord.late_arrival_minutes} mins
-              </p>
+              </span>
+            ) : todayRecord?.check_in_at ? (
+              <span className="text-[11px] font-medium text-emerald-600 mt-1 block">
+                On Time
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-400 mt-1 block">
+                Pending check-in
+              </span>
             )}
           </div>
 
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
-            <p className="text-xs font-medium text-slate-600">Last Check-Out</p>
-            <p className="text-lg font-bold text-slate-900 mt-1 font-mono">
-              {isCheckedIn ? "Active Session" : formatISTTime(todayRecord?.check_out_at)}
+          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-4 transition-all hover:border-slate-300">
+            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Last Check-Out</p>
+            <p className="text-xl font-bold text-slate-900 mt-1 font-mono tracking-tight">
+              {isCheckedIn ? (
+                <span className="text-emerald-600 font-sans text-lg flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Clock Running
+                </span>
+              ) : (
+                formatISTTime(todayRecord?.check_out_at)
+              )}
             </p>
-            {todayRecord?.is_early_departure && !isCheckedIn && (
-              <p className="text-[11px] font-medium text-amber-700 mt-0.5">
+            {todayRecord?.is_early_departure && !isCheckedIn ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md mt-1.5 border border-amber-200/60">
                 Early by {todayRecord.early_departure_minutes} mins
-              </p>
-            )}
+              </span>
+            ) : !isCheckedIn && todayRecord?.check_out_at ? (
+              <span className="text-[11px] font-medium text-slate-500 mt-1 block">
+                Shift ended
+              </span>
+            ) : null}
           </div>
 
-          <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 p-3.5">
-            <p className="text-xs font-medium text-[#172554]">Total Working Duration</p>
-            <p className="text-lg font-bold text-[#2563EB] mt-1 font-mono flex items-center gap-1.5">
-              <Clock className="h-4 w-4" />
+          <div className="rounded-xl bg-gradient-to-br from-blue-50/70 to-indigo-50/40 border border-blue-200/70 p-4 transition-all hover:border-blue-300">
+            <p className="text-xs font-medium text-[#172554] uppercase tracking-wider">Working Duration</p>
+            <p className="text-xl font-bold text-[#2563EB] mt-1 font-mono flex items-center gap-2">
+              <Clock className="h-5 w-5 text-[#2563EB]" />
               {formatMinutesToHours(displayedTotalMinutes)}
             </p>
-            {todayRecord?.sessions && todayRecord.sessions.length > 1 && (
-              <p className="text-[11px] text-slate-600 mt-0.5">
-                {todayRecord.sessions.length} split work sessions today
-              </p>
+            {todayRecord?.sessions && todayRecord.sessions.length > 1 ? (
+              <span className="text-[11px] font-medium text-blue-700 mt-1 block">
+                {todayRecord.sessions.length} sessions recorded
+              </span>
+            ) : (
+              <span className="text-[11px] text-blue-600/70 mt-1 block">
+                Active daily total
+              </span>
             )}
           </div>
         </div>
 
-        {/* Work Mode & Location */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Work Mode & Client Note */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <Select
             value={mode}
             onValueChange={(v) =>
@@ -185,40 +223,40 @@ export function TodayAttendanceWidget({
             }
             disabled={isCheckedIn}
           >
-            <SelectTrigger aria-label="Attendance work mode">
+            <SelectTrigger aria-label="Attendance work mode" className="rounded-xl h-11 border-slate-200 bg-slate-50/60">
               <SelectValue placeholder="Select work mode" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="PRESENT">Office (Present)</SelectItem>
-              <SelectItem value="WORK_FROM_HOME">Work From Home</SelectItem>
-              <SelectItem value="SITE_VISIT">Client Site Visit</SelectItem>
+              <SelectItem value="PRESENT">🏢 Office (Present)</SelectItem>
+              <SelectItem value="WORK_FROM_HOME">🏠 Work From Home</SelectItem>
+              <SelectItem value="SITE_VISIT">🚗 Client Site Visit</SelectItem>
             </SelectContent>
           </Select>
 
           <div className="relative">
-            <MapPin className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
+            <MapPin className="h-4 w-4 text-slate-400 absolute left-3.5 top-3.5" />
             <Input
               aria-label="Optional location or client site note"
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
               placeholder="Optional location / client site note"
-              className="pl-9"
+              className="pl-9.5 rounded-xl h-11 border-slate-200 bg-slate-50/60"
             />
           </div>
         </div>
 
-        {/* Early Leave Option for Active Session */}
+        {/* Early Leave Option when checked in */}
         {isCheckedIn && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+          <div className="rounded-xl border border-amber-200/90 bg-amber-50/60 p-4 space-y-2.5 transition-all">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={isEarlyLeave}
                 onChange={(e) => setIsEarlyLeave(e.target.checked)}
-                className="h-4 w-4 rounded border-amber-300 text-[#2563EB] focus:ring-blue-500"
+                className="h-4 w-4 rounded border-amber-300 text-[#2563EB] focus:ring-blue-500 cursor-pointer"
               />
-              <span className="text-xs font-semibold text-amber-900">
-                Mark as Early Leave / Early Departure
+              <span className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
+                <span>🚪</span> Mark as Early Leave / Early Departure
               </span>
             </label>
             {isEarlyLeave && (
@@ -226,19 +264,18 @@ export function TodayAttendanceWidget({
                 placeholder="Reason for early departure (e.g. Doctor appointment, Personal emergency)"
                 value={earlyLeaveReason}
                 onChange={(e) => setEarlyLeaveReason(e.target.value)}
-                className="text-xs bg-white border-amber-300"
+                className="text-xs bg-white border-amber-300 rounded-lg h-9"
               />
             )}
           </div>
         )}
 
-        {/* Large Mobile-Friendly Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Large Aesthetic Action Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
           <Button
             type="button"
-            variant="success"
             size="xl"
-            className="w-full"
+            className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold shadow-md shadow-emerald-600/15 transition-all hover:scale-[1.005] active:scale-[0.995]"
             disabled={isCheckedIn || loading !== null}
             onClick={handleCheckIn}
           >
@@ -247,14 +284,13 @@ export function TodayAttendanceWidget({
             ) : (
               <LogIn className="h-5 w-5" />
             )}
-            {todayRecord && !isCheckedIn ? "CHECK IN AGAIN (SPLIT SHIFT)" : "CHECK IN"}
+            {todayRecord && !isCheckedIn ? "CHECK IN AGAIN (SPLIT SHIFT)" : "CHECK IN (IST)"}
           </Button>
 
           <Button
             type="button"
-            variant="destructive"
             size="xl"
-            className="w-full"
+            className="w-full rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-semibold shadow-md shadow-rose-600/15 transition-all hover:scale-[1.005] active:scale-[0.995]"
             disabled={!isCheckedIn || loading !== null}
             onClick={handleCheckOut}
           >
@@ -267,14 +303,16 @@ export function TodayAttendanceWidget({
           </Button>
         </div>
 
-        <div className="flex items-center justify-between pt-1 text-xs text-slate-500 border-t border-slate-100">
-          <span>Timestamps captured automatically in Asia/Kolkata (IST).</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 text-xs text-slate-500 border-t border-slate-100 gap-2">
+          <span className="flex items-center gap-1">
+            <Compass className="h-3.5 w-3.5 text-slate-400" />
+            Timestamps calculated in Asia/Kolkata (IST).
+          </span>
           <Link
             href="/attendance"
             className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
           >
-            <PenSquare className="h-3.5 w-3.5" />
-            Manual Entry / Correction
+            <FileText className="h-3.5 w-3.5" /> View Full Attendance Log →
           </Link>
         </div>
       </CardContent>
