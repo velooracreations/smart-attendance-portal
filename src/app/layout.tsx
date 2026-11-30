@@ -20,11 +20,11 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   ),
   title: {
-    default: "Smart Attendance & Travel Management Portal",
-    template: "%s | Smart Attendance & Travel Portal",
+    default: "Veloora HR Portal — Smart Attendance & Travel Management",
+    template: "%s | Veloora HR Portal",
   },
   description:
-    "Enterprise attendance tracking, IST working-hour calculations, leave management, site visits, travel logs, expenses, and automated monthly reports.",
+    "Veloora HR Portal: Attendance tracking, IST working-hour calculations, leave management, site visits, travel logs, and automated monthly reports for Veloora Creations.",
 };
 
 export const viewport: Viewport = {

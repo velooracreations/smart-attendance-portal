@@ -8,12 +8,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <aside className="hidden lg:flex flex-col justify-between bg-[#172554] text-white p-10 xl:p-14">
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] text-white font-bold text-lg">
-              SA
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-black text-lg shadow-xs">
+              V
             </div>
             <div>
-              <p className="font-semibold text-base leading-tight">Smart Attendance</p>
-              <p className="text-xs text-blue-200">& Travel Management Portal</p>
+              <p className="font-bold text-base leading-tight tracking-tight">Veloora HR Portal</p>
+              <p className="text-xs text-blue-200">Veloora Creations</p>
             </div>
           </Link>
         </div>
@@ -73,7 +73,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="text-xs text-blue-200/70">
-          © 2026 Smart Attendance & Travel Management Portal
+          © 2026 Veloora HR Portal (Veloora Creations)
         </p>
       </aside>
 
@@ -81,11 +81,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="flex flex-col justify-center items-center p-5 sm:p-8 lg:p-12">
         <div className="w-full max-w-md space-y-6">
           <div className="lg:hidden flex items-center justify-center gap-2.5 mb-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#172554] text-white font-bold text-sm">
-              SA
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0F172A] to-[#2563EB] text-white font-black text-sm shadow-xs">
+              V
             </div>
-            <span className="font-bold text-slate-900 text-base">
-              Smart Attendance & Travel Portal
+            <span className="font-extrabold text-slate-900 text-base">
+              Veloora HR Portal
             </span>
           </div>
           {children}

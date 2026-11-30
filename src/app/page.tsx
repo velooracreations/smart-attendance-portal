@@ -36,15 +36,15 @@ export default async function HomePage() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#172554] text-white font-bold text-sm">
-              SA
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0F172A] to-[#2563EB] text-white font-black text-sm shadow-xs">
+              V
             </div>
             <div>
-              <span className="font-bold text-[#172554] text-base tracking-tight block leading-none">
-                Smart Attendance
+              <span className="font-extrabold text-[#0F172A] text-base tracking-tight block leading-none">
+                Veloora HR Portal
               </span>
-              <span className="text-[11px] text-slate-500 font-medium">
-                & Travel Management Portal
+              <span className="text-[11px] text-[#2563EB] font-semibold">
+                Veloora Creations
               </span>
             </div>
           </Link>
@@ -72,15 +72,12 @@ export default async function HomePage() {
                 Built for India Standard Time (Asia/Kolkata)
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#172554] leading-[1.12]">
-                Personal Attendance & Organization Workforce Portal in IST.
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
+                Veloora HR Portal: Smart Attendance &amp; Workforce Management in IST.
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-                Use it in <strong>Personal Mode</strong> (open registration for solo
-                tracking of daily hours, leaves, site visits, travel & expenses) or{" "}
-                <strong>Organization Mode</strong> (admin-registered employees, approval
-                workflows & consolidated PDF/Excel reports).
+                Welcome to <strong>Veloora HR Portal</strong> by <strong>Veloora Creations</strong>. Track daily working hours, manage personal and organization attendance, leaves, site visits, and automated reports in India Standard Time.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -248,7 +245,7 @@ export default async function HomePage() {
 
       <footer className="border-t border-slate-200 bg-white py-6">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <p>Smart Attendance & Travel Management Portal — Asia/Kolkata (IST)</p>
+          <p>© 2026 Veloora HR Portal (Veloora Creations) — Asia/Kolkata (IST)</p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-slate-900">
               Privacy Policy

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: "Privacy Policy | Veloora HR Portal",
 };
 
 export default function PrivacyPage() {
@@ -10,7 +10,10 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs space-y-6">
         <div className="border-b border-slate-200 pb-4 flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-[#172554]">Privacy Policy</h1>
+          <div>
+            <h1 className="text-2xl font-bold text-[#172554]">Privacy Policy</h1>
+            <p className="text-xs text-slate-500 mt-0.5">Veloora HR Portal · Veloora Creations</p>
+          </div>
           <Link href="/" className="text-sm font-medium text-[#2563EB] hover:underline">
             Back to Portal
           </Link>
@@ -18,7 +21,7 @@ export default function PrivacyPage() {
 
         <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
           <p>
-            <strong>Smart Attendance &amp; Travel Management Portal</strong> (operated on{" "}
+            <strong>Veloora HR Portal</strong> (operated by <strong>Veloora Creations</strong> on{" "}
             <span className="font-mono">hr.velooracreations.in</span>) collects only the
             information needed to provide attendance tracking, leave management, site
             visit logging, travel history, and expense reporting.
