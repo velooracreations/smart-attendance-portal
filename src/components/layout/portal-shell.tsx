@@ -161,7 +161,7 @@ export function PortalShell({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ markAll: true }),
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   const markOneRead = async (id: string) => {
@@ -172,7 +172,7 @@ export function PortalShell({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   const handleSignOut = async () => {
@@ -211,8 +211,8 @@ export function PortalShell({
                   isCurrent
                     ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-semibold shadow-sm shadow-blue-500/25"
                     : isPending
-                    ? "bg-blue-50/90 text-blue-700 font-semibold border border-blue-200/80 shadow-2xs"
-                    : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
+                      ? "bg-blue-50/90 text-blue-700 font-semibold border border-blue-200/80 shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
                 )}
               >
                 <item.icon
@@ -221,8 +221,8 @@ export function PortalShell({
                     isCurrent
                       ? "text-white"
                       : isPending
-                      ? "text-blue-600"
-                      : "text-slate-400"
+                        ? "text-blue-600"
+                        : "text-slate-400"
                   )}
                 />
                 <span className="truncate">{item.label}</span>
@@ -266,8 +266,8 @@ export function PortalShell({
                     isCurrent
                       ? "bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white font-semibold shadow-sm shadow-slate-900/20"
                       : isPending
-                      ? "bg-slate-100 text-slate-900 font-semibold border border-slate-300/80 shadow-2xs"
-                      : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
+                        ? "bg-slate-100 text-slate-900 font-semibold border border-slate-300/80 shadow-2xs"
+                        : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
                   )}
                 >
                   <item.icon
@@ -276,8 +276,8 @@ export function PortalShell({
                       isCurrent
                         ? "text-white"
                         : isPending
-                        ? "text-slate-900"
-                        : "text-slate-400"
+                          ? "text-slate-900"
+                          : "text-slate-400"
                     )}
                   />
                   <span className="truncate">{item.label}</span>
@@ -297,10 +297,13 @@ export function PortalShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]" onClick={handleContainerClick}>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white z-30 no-print">
-        <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-100 bg-white">
+    <div
+      className="min-h-screen flex bg-gradient-to-br from-[#EEF4FF] via-[#F8FAFC] to-[#EEF2FF]"
+      onClick={handleContainerClick}
+    >
+      {/* Desktop Sidebar - Frosted Glass */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/60 bg-white/75 backdrop-blur-2xl shadow-[4px_0_24px_rgba(15,23,42,0.04)] z-30 no-print">
+        <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-200/50 bg-transparent">
           {orgSettings.organization_logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -325,8 +328,8 @@ export function PortalShell({
 
         <div className="flex-1 overflow-y-auto px-3.5 py-4">{renderNavLinks()}</div>
 
-        <div className="border-t border-slate-100 p-3 bg-slate-50/50 space-y-2">
-          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200/60 shadow-xs">
+        <div className="border-t border-slate-200/50 p-3 bg-white/40 space-y-2">
+          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-slate-200/60 shadow-xs">
             <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs shrink-0 shadow-xs">
               {profile.full_name.slice(0, 2).toUpperCase()}
             </div>
@@ -346,15 +349,15 @@ export function PortalShell({
                 profile.role === "ADMIN"
                   ? "bg-slate-900 text-white border-slate-900"
                   : profile.account_type === "PERSONAL"
-                  ? "bg-teal-50 text-teal-700 border-teal-200"
-                  : "bg-blue-50 text-blue-700 border-blue-200"
+                    ? "bg-teal-50 text-teal-700 border-teal-200"
+                    : "bg-blue-50 text-blue-700 border-blue-200"
               )}
             >
               {profile.role === "ADMIN"
                 ? "ADMIN"
                 : profile.account_type === "PERSONAL"
-                ? "PERSONAL"
-                : "ORG"}
+                  ? "PERSONAL"
+                  : "ORG"}
             </span>
           </div>
           <Button
@@ -376,7 +379,7 @@ export function PortalShell({
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-80 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10 rounded-r-3xl border-r border-slate-200/80 overflow-hidden">
+          <div className="relative w-80 max-w-[85vw] bg-white/85 backdrop-blur-2xl h-full flex flex-col shadow-2xl z-10 rounded-r-3xl border-r border-white/60 overflow-hidden">
             {/* Native User Profile Header Card */}
             <div className="p-4 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#1E1B4B] text-white relative">
               <button
@@ -446,7 +449,7 @@ export function PortalShell({
         )}
 
         {/* Top Bar - High-End Frosted Glass Mobile & Desktop */}
-        <header className="sticky top-0 z-20 h-16 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+        <header className="sticky top-0 z-20 h-16 border-b border-slate-200/60 bg-white/70 backdrop-blur-2xl shadow-[0_4px_20px_rgba(15,23,42,0.03)] px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -592,10 +595,10 @@ export function PortalShell({
           {children}
         </main>
 
-        {/* Mobile Bottom Navigation with Safe Area Insets - iOS Native App Tab Bar Style */}
+        {/* Mobile Bottom Navigation with Safe Area Insets - iOS Native App Glassy Tab Bar */}
         <nav
           aria-label="Mobile Quick Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/80 bg-white/92 backdrop-blur-xl grid grid-cols-5 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/60 bg-white/75 backdrop-blur-2xl grid grid-cols-5 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-[0_-8px_32px_rgba(15,23,42,0.08)]"
         >
           {[
             { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -623,8 +626,8 @@ export function PortalShell({
                   isCurrent
                     ? "text-[#2563EB] font-bold"
                     : isPending
-                    ? "text-blue-500 font-semibold"
-                    : "text-slate-600 hover:text-slate-900 active:scale-95"
+                      ? "text-blue-500 font-semibold"
+                      : "text-slate-600 hover:text-slate-900 active:scale-95"
                 )}
               >
                 <div
@@ -633,8 +636,8 @@ export function PortalShell({
                     isCurrent
                       ? "bg-blue-600 text-white shadow-xs scale-105"
                       : isPending
-                      ? "bg-blue-50 text-blue-600 animate-pulse"
-                      : "text-slate-500"
+                        ? "bg-blue-50 text-blue-600 animate-pulse"
+                        : "text-slate-500"
                   )}
                 >
                   <item.icon className="h-5 w-5" />
