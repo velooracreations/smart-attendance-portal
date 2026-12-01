@@ -90,7 +90,9 @@ export async function createSiteVisitAction(rawInput: unknown) {
           total_working_minutes: durationMinutes,
           entry_type: "MANUAL",
           location_text: `${input.companyName} - ${input.siteLocation}`,
-          remarks: `Linked from Site Visit: ${input.visitPurpose}`,
+          remarks: input.visitPurpose?.trim()
+            ? `Linked from Site Visit: ${input.visitPurpose.trim()}`
+            : `Linked from Site Visit: ${input.companyName}`,
         })
         .select("id")
         .single();
@@ -105,15 +107,15 @@ export async function createSiteVisitAction(rawInput: unknown) {
       user_id: auth.userId,
       attendance_record_id: attendanceRecord?.id ?? null,
       visit_date: input.visitDate,
-      client_name: input.clientName,
+      client_name: input.clientName?.trim() || input.companyName,
       company_name: input.companyName,
       site_location: input.siteLocation,
-      address: input.address,
+      address: input.address?.trim() || input.siteLocation,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       contact_person: input.contactPerson || null,
       contact_number: input.contactNumber || null,
-      visit_purpose: input.visitPurpose,
+      visit_purpose: input.visitPurpose?.trim() || "",
       check_in_at: checkInUTC ? checkInUTC.toISOString() : null,
       check_out_at: checkOutUTC ? checkOutUTC.toISOString() : null,
       visit_duration_minutes: durationMinutes,

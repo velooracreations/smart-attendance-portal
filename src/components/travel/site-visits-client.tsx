@@ -158,19 +158,11 @@ export function SiteVisitsClient({
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="visitDate">Visit Date</Label>
+                  <Label htmlFor="visitDate">Visiting Date</Label>
                   <Input id="visitDate" type="date" {...register("visitDate")} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="clientName">Client Name</Label>
-                  <Input
-                    id="clientName"
-                    placeholder="Rajesh Verma"
-                    {...register("clientName")}
-                  />
-                  {errors.clientName && (
+                  {errors.visitDate && (
                     <p className="text-xs text-[#DC2626]">
-                      {errors.clientName.message}
+                      {errors.visitDate.message}
                     </p>
                   )}
                 </div>
@@ -187,14 +179,11 @@ export function SiteVisitsClient({
                     </p>
                   )}
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="siteLocation">Site Location / City</Label>
+                  <Label htmlFor="siteLocation">City</Label>
                   <Input
                     id="siteLocation"
-                    placeholder="BKC, Mumbai"
+                    placeholder="Mumbai"
                     {...register("siteLocation")}
                   />
                   {errors.siteLocation && (
@@ -203,139 +192,34 @@ export function SiteVisitsClient({
                     </p>
                   )}
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="address">Full Site Address</Label>
-                  <Input
-                    id="address"
-                    placeholder="Plot C-42, Bandra Kurla Complex, Mumbai 400051"
-                    {...register("address")}
-                  />
-                  {errors.address && (
-                    <p className="text-xs text-[#DC2626]">{errors.address.message}</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
-                <div className="space-y-1.5">
-                  <Label htmlFor="latitude">Latitude (Optional)</Label>
-                  <Input
-                    id="latitude"
-                    type="number"
-                    step="any"
-                    placeholder="19.0653"
-                    {...register("latitude")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="longitude">Longitude (Optional)</Label>
-                  <Input
-                    id="longitude"
-                    type="number"
-                    step="any"
-                    placeholder="72.8682"
-                    {...register("longitude")}
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={captureBrowserLocation}
-                  >
-                    <MapPin className="h-4 w-4 text-[#2563EB]" />
-                    Capture Current GPS Coordinates
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="contactPerson">Contact Person</Label>
-                  <Input
-                    id="contactPerson"
-                    placeholder="Site Engineer"
-                    {...register("contactPerson")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="contactNumber">Contact Number</Label>
-                  <Input
-                    id="contactNumber"
-                    placeholder="+91 98XXXXXXXX"
-                    {...register("contactNumber")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="visitStatus">Visit Status</Label>
-                  <Select
-                    value={visitStatus}
-                    onValueChange={(v) =>
-                      setValue(
-                        "visitStatus",
-                        v as SiteVisitFormValues["visitStatus"]
-                      )
-                    }
-                  >
-                    <SelectTrigger id="visitStatus" aria-label="Visit Status">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="PLANNED">Planned</SelectItem>
-                      <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                      <SelectItem value="COMPLETED">Completed</SelectItem>
-                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5 sm:col-span-1">
-                  <Label htmlFor="checkInTime">Visit Check-In (IST)</Label>
-                  <Input id="checkInTime" type="time" {...register("checkInTime")} />
-                </div>
-                <div className="space-y-1.5 sm:col-span-1">
-                  <Label htmlFor="checkOutTime">Visit Check-Out (IST)</Label>
-                  <Input id="checkOutTime" type="time" {...register("checkOutTime")} />
-                </div>
-                <div className="space-y-1.5 sm:col-span-1">
-                  <Label htmlFor="visitPurpose">Visit Purpose</Label>
-                  <Input
-                    id="visitPurpose"
-                    placeholder="Installation audit / Client demo"
-                    {...register("visitPurpose")}
-                  />
-                  {errors.visitPurpose && (
-                    <p className="text-xs text-[#DC2626]">
-                      {errors.visitPurpose.message}
-                    </p>
-                  )}
-                </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="remarks">Remarks</Label>
+                <Label htmlFor="visitPurpose">Product / Purpose (Optional)</Label>
+                <Input
+                  id="visitPurpose"
+                  placeholder="Product demo / Client meeting"
+                  {...register("visitPurpose")}
+                />
+                {errors.visitPurpose && (
+                  <p className="text-xs text-[#DC2626]">
+                    {errors.visitPurpose.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="remarks">Remark (Optional)</Label>
                 <Textarea
                   id="remarks"
                   placeholder="Summary of meeting, follow-up items..."
                   {...register("remarks")}
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Site Photograph / Attachment</Label>
-                <FileUpload
-                  userId={userId}
-                  folder="site-visits"
-                  value={attachments[0] ?? null}
-                  onUploaded={(path) =>
-                    setValue("attachmentPaths", path ? [path] : [])
-                  }
-                  label="Upload Site Photo / Doc"
-                  allowCamera
-                />
+                {errors.remarks && (
+                  <p className="text-xs text-[#DC2626]">
+                    {errors.remarks.message}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end gap-2">
