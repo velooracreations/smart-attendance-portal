@@ -303,13 +303,13 @@ export function PortalShell({
     >
       {/* Ambient Colour Theme Glows for Glassmorphism Depth */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden no-print">
-        <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-blue-400/25 blur-3xl" />
-        <div className="absolute top-1/3 -right-24 h-[28rem] w-[28rem] rounded-full bg-indigo-400/25 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="absolute -top-16 -left-16 h-[28rem] w-[28rem] rounded-full bg-blue-500/35 blur-3xl" />
+        <div className="absolute top-1/3 -right-24 h-[30rem] w-[30rem] rounded-full bg-indigo-500/30 blur-3xl" />
+        <div className="absolute -bottom-20 left-1/4 h-[26rem] w-[26rem] rounded-full bg-cyan-400/30 blur-3xl" />
       </div>
 
       {/* Desktop Sidebar - Frosted Glass */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/60 bg-white/55 backdrop-blur-2xl shadow-[4px_0_30px_rgba(37,99,235,0.08)] z-30 no-print">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/60 bg-white/40 backdrop-blur-2xl backdrop-saturate-150 shadow-[4px_0_32px_rgba(37,99,235,0.1)] z-30 no-print">
         <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-200/50 bg-transparent">
           {orgSettings.organization_logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -456,7 +456,7 @@ export function PortalShell({
         )}
 
         {/* Top Bar - High-End Frosted Glass Mobile & Desktop */}
-        <header className="sticky top-0 z-20 h-16 border-b border-white/60 bg-white/55 backdrop-blur-2xl shadow-[0_4px_24px_rgba(37,99,235,0.06)] px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+        <header className="sticky top-0 z-20 h-16 border-b border-white/60 bg-white/40 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_4px_24px_rgba(37,99,235,0.08)] px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -605,7 +605,7 @@ export function PortalShell({
         {/* Mobile Bottom Navigation with Safe Area Insets - iOS Native App Glassy Tab Bar */}
         <nav
           aria-label="Mobile Quick Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/60 bg-white/60 backdrop-blur-2xl grid grid-cols-5 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-[0_-8px_32px_rgba(37,99,235,0.1)]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/60 bg-white/45 backdrop-blur-2xl backdrop-saturate-150 grid grid-cols-5 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] no-print shadow-[0_-8px_32px_rgba(37,99,235,0.12)]"
         >
           {[
             { href: "/dashboard", label: "Home", icon: LayoutDashboard },
