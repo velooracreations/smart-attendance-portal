@@ -116,6 +116,25 @@ export function getAttendanceCycle(
 }
 
 /**
+ * Given a target end (year, month 1-12), returns the attendance cycle boundaries.
+ * For CALENDAR or cycleStartDay <= 1, returns 1st → last day of (year, month).
+ * For CUSTOM (e.g. cycleStartDay=26), returns (prevMonth 26) → (month 25).
+ */
+export function getCycleForEndMonth(
+  year: number,
+  month: number,
+  cycleType: AttendanceCycleType = "CALENDAR",
+  cycleStartDay = 1
+): AttendanceCycle {
+  if (cycleType !== "CUSTOM" || cycleStartDay <= 1) {
+    return getAttendanceCycle(new Date(year, month - 1, 1), "CALENDAR", 1);
+  }
+  const sd = clampCycleStartDay(cycleStartDay);
+  const endDay = sd - 1;
+  return getAttendanceCycle(new Date(year, month - 1, endDay), "CUSTOM", sd);
+}
+
+/**
  * Get a list of recent cycles (up to `count`) going backwards from the
  * cycle that contains `referenceDate`. Useful for dropdowns / period selectors.
  */

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getCycleForEndMonth } from "@/lib/calculations/attendance-cycle";
 import { getMonthDatesIST, getTodayISTDate } from "@/lib/calculations/ist-time";
 import {
   calculateMonthlyAttendance,
@@ -23,9 +24,27 @@ export const fetchUserMonthlyBundle = cache(async (
   profile?: import("@/types/portal").Profile | null
 ) => {
   const supabase = await createClient();
+  const isCustomCycle =
+    profile?.account_type === "PERSONAL" &&
+    profile.personal_policy?.cycle_type === "CUSTOM" &&
+    (profile.personal_policy?.cycle_start_day ?? 1) > 1;
+
+  const customCycle = isCustomCycle
+    ? getCycleForEndMonth(
+        year,
+        month,
+        "CUSTOM",
+        profile?.personal_policy?.cycle_start_day ?? 26
+      )
+    : null;
+
+  const dateRange = customCycle
+    ? { startDate: customCycle.startDate, endDate: customCycle.endDate }
+    : undefined;
+
   const dates = getMonthDatesIST(year, month);
-  const startDate = dates[0];
-  const endDate = dates[dates.length - 1];
+  const startDate = customCycle ? customCycle.startDate : dates[0];
+  const endDate = customCycle ? customCycle.endDate : dates[dates.length - 1];
   const todayIST = getTodayISTDate();
 
   const [
@@ -120,7 +139,12 @@ export const fetchUserMonthlyBundle = cache(async (
     policy,
     orgSettings,
     todayIST,
+    dateRange,
   });
+
+  if (customCycle) {
+    summary.monthLabel = customCycle.label;
+  }
 
   const resolvedDays = resolveMonthDays({
     year,
@@ -132,6 +156,7 @@ export const fetchUserMonthlyBundle = cache(async (
     travelRecords,
     orgSettings,
     todayIST,
+    dateRange,
   });
 
   return {

@@ -223,11 +223,19 @@ export function CalendarClient({
               <div key={`empty-${idx}`} className="min-h-[54px] sm:min-h-[96px]" />
             ))}
 
-            {resolvedDays.map((day) => {
+            {resolvedDays.map((day, idx) => {
               const cfg =
                 ATTENDANCE_STATUS_CONFIG[day.effectiveStatus] ??
                 ATTENDANCE_STATUS_CONFIG.UNMARKED;
               const dayNumber = Number(day.date.slice(8));
+              const monthNum = Number(day.date.slice(5, 7));
+              const prevMonthNum =
+                idx > 0 ? Number(resolvedDays[idx - 1].date.slice(5, 7)) : monthNum;
+              const showMonthTag = idx === 0 || monthNum !== prevMonthNum;
+              const monthShort = [
+                "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+              ][monthNum - 1];
 
               return (
                 <button
@@ -258,7 +266,14 @@ export function CalendarClient({
                   )}
                 >
                   <div className="flex items-center justify-between gap-0.5 w-full">
-                    <span className="text-xs sm:text-sm font-bold">{dayNumber}</span>
+                    <span className="text-xs sm:text-sm font-bold">
+                      {dayNumber}
+                      {showMonthTag && (
+                        <span className="ml-0.5 text-[9px] sm:text-[10px] font-semibold opacity-75">
+                          {monthShort}
+                        </span>
+                      )}
+                    </span>
                     <span className="hidden sm:inline text-[10px] font-semibold uppercase tracking-tight">
                       {cfg.shortLabel}
                     </span>

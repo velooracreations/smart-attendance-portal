@@ -1,5 +1,6 @@
 import { getAuthenticatedContext } from "@/lib/security/rbac";
-import { getCurrentMonthYearIST } from "@/lib/calculations/ist-time";
+import { getAttendanceCycle } from "@/lib/calculations/attendance-cycle";
+import { getCurrentMonthYearIST, getTodayISTDate } from "@/lib/calculations/ist-time";
 import { fetchUserMonthlyBundle } from "@/lib/data/portal-queries";
 import { CalendarClient } from "@/components/calendar/calendar-client";
 
@@ -12,8 +13,21 @@ export default async function CalendarPage({
   const params = await searchParams;
   const current = getCurrentMonthYearIST();
 
-  const year = Number(params.year) || current.year;
-  const rawMonth = Number(params.month) || current.month;
+  const isCustomCycle =
+    profile.account_type === "PERSONAL" &&
+    profile.personal_policy?.cycle_type === "CUSTOM" &&
+    (profile.personal_policy?.cycle_start_day ?? 1) > 1;
+
+  const defaultCycle = isCustomCycle
+    ? getAttendanceCycle(
+        new Date(`${getTodayISTDate()}T12:00:00Z`),
+        "CUSTOM",
+        profile.personal_policy?.cycle_start_day ?? 26
+      )
+    : null;
+
+  const year = Number(params.year) || defaultCycle?.year || current.year;
+  const rawMonth = Number(params.month) || defaultCycle?.month || current.month;
   const month = Math.min(12, Math.max(1, rawMonth));
 
   const bundle = await fetchUserMonthlyBundle(userId, year, month, profile);
