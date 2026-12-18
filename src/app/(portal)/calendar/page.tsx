@@ -29,6 +29,8 @@ export default async function CalendarPage({
       allowUserEdit={bundle.orgSettings.allow_user_attendance_edit}
       isAdmin={profile.role === "ADMIN"}
       isPersonal={profile.account_type === "PERSONAL"}
+      defaultStartTime={(bundle.policy.office_start_time ?? "09:30:00").slice(0, 5)}
+      defaultEndTime={(bundle.policy.office_close_time ?? "18:30:00").slice(0, 5)}
     />
   );
 }

@@ -18,6 +18,7 @@ import {
   getISTDayName,
   getISTDayOfWeek,
 } from "@/lib/calculations/ist-time";
+import { formatInTimeZone } from "date-fns-tz";
 import { cn, formatMinutesToHours } from "@/lib/utils";
 import type { SiteVisit, TravelRecord } from "@/types/portal";
 import { Button } from "@/components/ui/button";
@@ -54,9 +55,20 @@ interface CalendarClientProps {
   allowUserEdit: boolean;
   isAdmin: boolean;
   isPersonal: boolean;
+  defaultStartTime?: string;
+  defaultEndTime?: string;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function isoToISTHHMM(iso: string | null | undefined): string {
+  if (!iso) return "";
+  try {
+    return formatInTimeZone(new Date(iso), "Asia/Kolkata", "HH:mm");
+  } catch {
+    return "";
+  }
+}
 
 export function CalendarClient({
   year,
@@ -68,13 +80,15 @@ export function CalendarClient({
   allowUserEdit,
   isAdmin,
   isPersonal,
+  defaultStartTime = "09:30",
+  defaultEndTime = "18:30",
 }: CalendarClientProps) {
   const router = useRouter();
   const [selectedDay, setSelectedDay] = useState<DailyResolvedDay | null>(null);
   const [quickEditMode, setQuickEditMode] = useState(false);
   const [quickStatus, setQuickStatus] = useState<string>("PRESENT");
-  const [quickIn, setQuickIn] = useState("09:30");
-  const [quickOut, setQuickOut] = useState("18:30");
+  const [quickIn, setQuickIn] = useState(defaultStartTime);
+  const [quickOut, setQuickOut] = useState(defaultEndTime);
   const [saving, setSaving] = useState(false);
 
   const firstDayOffset = resolvedDays[0]
@@ -229,6 +243,12 @@ export function CalendarClient({
                           ? "PRESENT"
                           : day.effectiveStatus
                         : "PRESENT"
+                    );
+                    setQuickIn(
+                      isoToISTHHMM(day.record?.check_in_at) || defaultStartTime
+                    );
+                    setQuickOut(
+                      isoToISTHHMM(day.record?.check_out_at) || defaultEndTime
                     );
                     setQuickEditMode(false);
                   }}

@@ -65,6 +65,8 @@ interface AttendanceClientProps {
   isPersonal: boolean;
   employeeName: string;
   geofenceConfig?: GeofenceConfig | null;
+  defaultStartTime?: string;
+  defaultEndTime?: string;
 }
 
 function isoToISTHHMM(iso: string | null): string {
@@ -84,6 +86,8 @@ export function AttendanceClient({
   isPersonal,
   employeeName,
   geofenceConfig,
+  defaultStartTime = "09:30",
+  defaultEndTime = "18:30",
 }: AttendanceClientProps) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -107,8 +111,8 @@ export function AttendanceClient({
     defaultValues: {
       attendanceDate: todayIST,
       status: "PRESENT",
-      checkInTime: "09:30",
-      checkOutTime: "18:30",
+      checkInTime: defaultStartTime,
+      checkOutTime: defaultEndTime,
       breakMinutes: 0,
       locationText: "",
       remarks: "",
@@ -123,8 +127,8 @@ export function AttendanceClient({
     reset({
       attendanceDate: todayIST,
       status: "PRESENT",
-      checkInTime: "09:30",
-      checkOutTime: "18:30",
+      checkInTime: defaultStartTime,
+      checkOutTime: defaultEndTime,
       breakMinutes: 0,
       locationText: "",
       remarks: "",
@@ -138,8 +142,8 @@ export function AttendanceClient({
     reset({
       attendanceDate: rec.attendance_date,
       status: rec.status,
-      checkInTime: isoToISTHHMM(rec.check_in_at),
-      checkOutTime: isoToISTHHMM(rec.check_out_at),
+      checkInTime: isoToISTHHMM(rec.check_in_at) || defaultStartTime,
+      checkOutTime: isoToISTHHMM(rec.check_out_at) || defaultEndTime,
       breakMinutes: rec.break_minutes || 0,
       locationText: rec.location_text || "",
       remarks: rec.remarks || "",

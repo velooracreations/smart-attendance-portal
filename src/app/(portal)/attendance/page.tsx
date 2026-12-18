@@ -17,6 +17,8 @@ export default async function AttendancePage() {
       isPersonal={profile.account_type === "PERSONAL"}
       employeeName={profile.full_name}
       geofenceConfig={profile.personal_policy?.geofence ?? null}
+      defaultStartTime={(bundle.policy.office_start_time ?? "09:30:00").slice(0, 5)}
+      defaultEndTime={(bundle.policy.office_close_time ?? "18:30:00").slice(0, 5)}
     />
   );
 }
