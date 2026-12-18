@@ -6,18 +6,21 @@ import {
   Bell,
   CalendarDays,
   Clock,
+  Crosshair,
   Eye,
   EyeOff,
   Globe,
   Info,
   KeyRound,
   Loader2,
+  MapPin,
   Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { resetPasswordSchema } from "@/lib/validations/schemas";
 import {
+  updateGeofenceSettingsAction,
   updatePersonalScheduleAction,
   updateUserPreferencesAction,
 } from "@/lib/actions/profile-actions";
@@ -70,6 +73,27 @@ export function SettingsClient({ profile }: { profile: Profile }) {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  // ── Smart Geofence state ─────────────────────────────────────────────────
+  const existingGeo = profile.personal_policy?.geofence;
+  const [geoEnabled, setGeoEnabled] = useState(existingGeo?.enabled ?? false);
+  const [geoLat, setGeoLat] = useState(
+    existingGeo?.latitude != null ? String(existingGeo.latitude) : ""
+  );
+  const [geoLng, setGeoLng] = useState(
+    existingGeo?.longitude != null ? String(existingGeo.longitude) : ""
+  );
+  const [geoRadius, setGeoRadius] = useState(
+    String(existingGeo?.radius_meters ?? 100)
+  );
+  const [geoAutoPunch, setGeoAutoPunch] = useState(
+    existingGeo?.auto_punch ?? false
+  );
+  const [geoGraceMins, setGeoGraceMins] = useState(
+    String(existingGeo?.exit_grace_minutes ?? 5)
+  );
+  const [capturingGeo, setCapturingGeo] = useState(false);
+  const [savingGeo, setSavingGeo] = useState(false);
 
   // ── Personal work-schedule state ─────────────────────────────────────────
   const pp = profile.personal_policy ?? {};
@@ -178,6 +202,50 @@ export function SettingsClient({ profile }: { profile: Profile }) {
     setNewPassword("");
     setConfirmPassword("");
     toast.success("Password updated successfully.");
+  };
+
+  const handleCaptureOfficeLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser.");
+      return;
+    }
+    setCapturingGeo(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeoLat(pos.coords.latitude.toFixed(6));
+        setGeoLng(pos.coords.longitude.toFixed(6));
+        setCapturingGeo(false);
+        toast.success(
+          `Captured office coordinates (±${Math.round(pos.coords.accuracy)}m accuracy).`
+        );
+      },
+      (err) => {
+        setCapturingGeo(false);
+        toast.error(err.message || "Could not get GPS location. Please allow permission.");
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 }
+    );
+  };
+
+  const handleSaveGeofence = async () => {
+    const parsedLat = geoLat.trim() === "" ? null : Number(geoLat);
+    const parsedLng = geoLng.trim() === "" ? null : Number(geoLng);
+    setSavingGeo(true);
+    const res = await updateGeofenceSettingsAction({
+      enabled: geoEnabled,
+      latitude: parsedLat,
+      longitude: parsedLng,
+      radiusMeters: Number(geoRadius) || 100,
+      autoPunch: geoAutoPunch,
+      exitGraceMinutes: Number(geoGraceMins) || 5,
+    });
+    setSavingGeo(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Office geofence settings saved.");
+    router.refresh();
   };
 
   return (
@@ -533,6 +601,154 @@ export function SettingsClient({ profile }: { profile: Profile }) {
               Update Password
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* ── Office Geofence (Smart Auto Punch) Card ────────────────────────── */}
+      <Card id="geofence">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base text-[#172554]">
+            <MapPin className="h-4 w-4 text-[#2563EB]" /> Office Geofence (Smart Auto Punch)
+          </CardTitle>
+          <CardDescription>
+            Automatically punch in when entering your office range and punch out after a grace
+            period when leaving (active while the portal is open in your browser).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div>
+              <Label htmlFor="geoEnabled">Enable Smart Geofence</Label>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Track distance to your office and show live range status on the Dashboard.
+              </p>
+            </div>
+            <Switch
+              id="geoEnabled"
+              checked={geoEnabled}
+              onCheckedChange={setGeoEnabled}
+            />
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-800">
+                Office Coordinates (GPS)
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCaptureOfficeLocation}
+                disabled={capturingGeo}
+              >
+                {capturingGeo ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Crosshair className="h-3.5 w-3.5 text-[#2563EB]" />
+                )}
+                Use My Current Location
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="geoLat" className="text-xs">
+                  Latitude
+                </Label>
+                <Input
+                  id="geoLat"
+                  type="number"
+                  step="any"
+                  placeholder="e.g. 23.022505"
+                  value={geoLat}
+                  onChange={(e) => setGeoLat(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="geoLng" className="text-xs">
+                  Longitude
+                </Label>
+                <Input
+                  id="geoLng"
+                  type="number"
+                  step="any"
+                  placeholder="e.g. 72.571362"
+                  value={geoLng}
+                  onChange={(e) => setGeoLng(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1">
+                <Label htmlFor="geoRadius" className="text-xs">
+                  Office Radius (meters)
+                </Label>
+                <select
+                  id="geoRadius"
+                  value={geoRadius}
+                  onChange={(e) => setGeoRadius(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                >
+                  <option value="50">50 m (Tight — outdoor clear sky)</option>
+                  <option value="100">100 m (Recommended)</option>
+                  <option value="150">150 m (Indoor / Multi-floor)</option>
+                  <option value="200">200 m (Large Campus)</option>
+                  <option value="300">300 m (Wide Area)</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="geoGrace" className="text-xs">
+                  Exit Grace Period (minutes)
+                </Label>
+                <select
+                  id="geoGrace"
+                  value={geoGraceMins}
+                  onChange={(e) => setGeoGraceMins(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                >
+                  <option value="2">2 minutes</option>
+                  <option value="5">5 minutes (Recommended)</option>
+                  <option value="10">10 minutes</option>
+                  <option value="15">15 minutes</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div>
+              <Label htmlFor="geoAutoPunch">Automatic Punch-In / Punch-Out</Label>
+              <p className="text-xs text-slate-600 mt-0.5">
+                When ON, automatically punches in upon entry and punches out after the exit
+                grace period. When OFF, only shows a prompt banner to confirm.
+              </p>
+            </div>
+            <Switch
+              id="geoAutoPunch"
+              checked={geoAutoPunch}
+              onCheckedChange={setGeoAutoPunch}
+            />
+          </div>
+
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 flex items-start gap-2">
+            <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <p>
+              <strong>Note:</strong> Because web browsers restrict background GPS when a tab is
+              closed or screen is locked, smart geofencing runs actively while this portal is open.
+              WFH and Site Visit sessions are never auto-punched out.
+            </p>
+          </div>
+
+          <Button onClick={handleSaveGeofence} disabled={savingGeo}>
+            {savingGeo ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            Save Geofence Settings
+          </Button>
         </CardContent>
       </Card>
     </div>

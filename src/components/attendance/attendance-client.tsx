@@ -25,7 +25,7 @@ import {
   getISTDayName,
 } from "@/lib/calculations/ist-time";
 import { formatMinutesToHours } from "@/lib/utils";
-import type { AttendanceRecord, AttendanceStatus } from "@/types/portal";
+import type { AttendanceRecord, AttendanceStatus, GeofenceConfig } from "@/types/portal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,6 +64,7 @@ interface AttendanceClientProps {
   isAdmin: boolean;
   isPersonal: boolean;
   employeeName: string;
+  geofenceConfig?: GeofenceConfig | null;
 }
 
 function isoToISTHHMM(iso: string | null): string {
@@ -82,6 +83,7 @@ export function AttendanceClient({
   isAdmin,
   isPersonal,
   employeeName,
+  geofenceConfig,
 }: AttendanceClientProps) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -193,7 +195,11 @@ export function AttendanceClient({
         )}
       </div>
 
-      <TodayAttendanceWidget todayIST={todayIST} todayRecord={todayRecord} />
+      <TodayAttendanceWidget
+        todayIST={todayIST}
+        todayRecord={todayRecord}
+        geofenceConfig={geofenceConfig}
+      />
 
       <Card>
         <CardHeader>

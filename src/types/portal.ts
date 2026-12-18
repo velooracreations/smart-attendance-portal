@@ -65,6 +65,15 @@ export type PaymentMethod =
   | 'CORPORATE_CARD'
   | 'OTHER';
 
+export interface GeofenceConfig {
+  enabled: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  radius_meters: number;
+  auto_punch: boolean;
+  exit_grace_minutes: number;
+}
+
 export interface PersonalPolicyConfig {
   office_start_time?: string;
   office_close_time?: string;
@@ -75,6 +84,8 @@ export interface PersonalPolicyConfig {
   cycle_type?: "CALENDAR" | "CUSTOM";
   /** Day of month (1-28) where the custom attendance cycle begins. Only used when cycle_type="CUSTOM". */
   cycle_start_day?: number;
+  /** Optional smart geofence configuration for web auto-punch / prompt. */
+  geofence?: GeofenceConfig;
 }
 
 export interface Profile {

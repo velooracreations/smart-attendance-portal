@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,10 +11,12 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  Radar,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { checkInAction, checkOutAction } from "@/lib/actions/attendance-actions";
+import { checkGeofence, type GeofenceConfig } from "@/lib/calculations/geofence";
 import {
   formatISTDateLabel,
   formatISTTime,
@@ -37,11 +39,13 @@ import {
 interface TodayAttendanceWidgetProps {
   todayIST: string;
   todayRecord: AttendanceRecord | null;
+  geofenceConfig?: GeofenceConfig | null;
 }
 
 export function TodayAttendanceWidget({
   todayIST,
   todayRecord,
+  geofenceConfig,
 }: TodayAttendanceWidgetProps) {
   const router = useRouter();
   const [loading, setLoading] = useState<"in" | "out" | null>(null);
@@ -53,14 +57,154 @@ export function TodayAttendanceWidget({
   const [earlyLeaveReason, setEarlyLeaveReason] = useState("");
   const [nowTick, setNowTick] = useState(() => Date.now());
 
+  // ── Smart Geofence live state ─────────────────────────────────────────────
+  const geoActive = Boolean(
+    geofenceConfig?.enabled &&
+      geofenceConfig.latitude !== null &&
+      geofenceConfig.longitude !== null
+  );
+  const [geoDistance, setGeoDistance] = useState<number | null>(null);
+  const [geoInside, setGeoInside] = useState<boolean | null>(null);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [exitCountdownSec, setExitCountdownSec] = useState<number | null>(null);
+
+  const exitDeadlineRef = useRef<number | null>(null);
+  const autoActionInFlightRef = useRef(false);
+  const hasAutoCheckedInRef = useRef(false);
+  const hasAutoCheckedOutRef = useRef(false);
+
   const openSession = todayRecord?.sessions?.find((s) => !s.check_out_at) ?? null;
   const isCheckedIn = Boolean(openSession);
+  const isOfficeSession =
+    !todayRecord?.status || todayRecord.status === "PRESENT";
 
   useEffect(() => {
     if (!isCheckedIn) return;
     const timer = setInterval(() => setNowTick(Date.now()), 15_000);
     return () => clearInterval(timer);
   }, [isCheckedIn]);
+
+  // Live GPS geofence watcher (active while this portal tab is open)
+  useEffect(() => {
+    if (!geoActive || !geofenceConfig) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoError("GPS not supported in this browser.");
+      return;
+    }
+
+    const officeLat = geofenceConfig.latitude!;
+    const officeLng = geofenceConfig.longitude!;
+    const radius = geofenceConfig.radius_meters || 100;
+    const graceMs = Math.max(1, geofenceConfig.exit_grace_minutes || 5) * 60_000;
+
+    const watchId = navigator.geolocation.watchPosition(
+      async (pos) => {
+        setGeoError(null);
+        const { inside, distanceMeters } = checkGeofence(
+          pos.coords.latitude,
+          pos.coords.longitude,
+          officeLat,
+          officeLng,
+          radius
+        );
+        setGeoDistance(distanceMeters);
+        setGeoInside(inside);
+
+        if (inside) {
+          // Cancel any pending exit countdown (prevents indoor GPS drift false punch-out)
+          exitDeadlineRef.current = null;
+          setExitCountdownSec(null);
+          hasAutoCheckedOutRef.current = false;
+
+          // Auto Check-In on entry when not checked in yet today
+          if (
+            geofenceConfig.auto_punch &&
+            !isCheckedIn &&
+            !todayRecord?.check_in_at &&
+            !hasAutoCheckedInRef.current &&
+            !autoActionInFlightRef.current
+          ) {
+            autoActionInFlightRef.current = true;
+            hasAutoCheckedInRef.current = true;
+            const res = await checkInAction({
+              mode: "PRESENT",
+              locationText: `Auto Geofence (${distanceMeters}m from office)`,
+            });
+            autoActionInFlightRef.current = false;
+            if (res.ok) {
+              toast.success(
+                `Auto Checked In (IST) — ${distanceMeters}m from office`
+              );
+              router.refresh();
+            } else {
+              hasAutoCheckedInRef.current = false;
+            }
+          }
+        } else {
+          // Outside office range: only start exit timer for active office sessions
+          if (isCheckedIn && isOfficeSession && geofenceConfig.auto_punch) {
+            if (!exitDeadlineRef.current) {
+              exitDeadlineRef.current = Date.now() + graceMs;
+            }
+            const remainingMs = exitDeadlineRef.current - Date.now();
+            setExitCountdownSec(Math.max(0, Math.ceil(remainingMs / 1000)));
+
+            if (
+              remainingMs <= 0 &&
+              !hasAutoCheckedOutRef.current &&
+              !autoActionInFlightRef.current
+            ) {
+              autoActionInFlightRef.current = true;
+              hasAutoCheckedOutRef.current = true;
+              exitDeadlineRef.current = null;
+              setExitCountdownSec(null);
+              const res = await checkOutAction({
+                locationText: `Auto Geofence Exit (${distanceMeters}m away)`,
+              });
+              autoActionInFlightRef.current = false;
+              if (res.ok) {
+                toast.success(
+                  `Auto Checked Out (IST) — ${distanceMeters}m from office`
+                );
+                router.refresh();
+              } else {
+                hasAutoCheckedOutRef.current = false;
+              }
+            }
+          } else {
+            exitDeadlineRef.current = null;
+            setExitCountdownSec(null);
+          }
+        }
+      },
+      (err) => {
+        setGeoError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied"
+            : "Waiting for GPS signal"
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 15_000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayRecord?.check_in_at]);
+
+  // Smooth 1-second tick for exit countdown display while outside office range
+  useEffect(() => {
+    if (!exitDeadlineRef.current) return;
+    const t = setInterval(() => {
+      if (!exitDeadlineRef.current) {
+        setExitCountdownSec(null);
+        return;
+      }
+      const rem = Math.max(0, Math.ceil((exitDeadlineRef.current - Date.now()) / 1000));
+      setExitCountdownSec(rem);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [exitCountdownSec]);
 
   const completedSessionMinutes = (todayRecord?.sessions ?? [])
     .filter((s) => Boolean(s.check_out_at))
@@ -151,6 +295,79 @@ export function TodayAttendanceWidget({
       </CardHeader>
 
       <CardContent className="p-5 sm:p-6 space-y-5">
+        {/* Live Smart Geofence Status Banner */}
+        {geoActive && (
+          <div
+            className={cn(
+              "rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 transition-all",
+              geoError
+                ? "bg-slate-50 border-slate-200 text-slate-600"
+                : geoInside
+                ? "bg-emerald-50/80 border-emerald-200 text-emerald-900"
+                : "bg-amber-50/80 border-amber-200 text-amber-900"
+            )}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Radar
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  geoError
+                    ? "text-slate-400"
+                    : geoInside
+                    ? "text-emerald-600 animate-pulse"
+                    : "text-amber-600"
+                )}
+              />
+              <span className="font-semibold truncate">
+                {geoError
+                  ? `Geofence: ${geoError}`
+                  : geoInside === null
+                  ? "Checking distance to office..."
+                  : geoInside
+                  ? `In Office Range · ${geoDistance}m / ${geofenceConfig?.radius_meters ?? 100}m`
+                  : `Outside Office Range · ${geoDistance}m away`}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 text-[11px] font-semibold">
+              {exitCountdownSec !== null && exitCountdownSec > 0 ? (
+                <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 font-mono">
+                  Auto out: {Math.floor(exitCountdownSec / 60)}m{" "}
+                  {String(exitCountdownSec % 60).padStart(2, "0")}s
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    "px-2 py-0.5 rounded-full border",
+                    geofenceConfig?.auto_punch
+                      ? "bg-white/80 border-current/20"
+                      : "bg-white/60 border-slate-200 text-slate-700"
+                  )}
+                >
+                  {geofenceConfig?.auto_punch ? "Auto Punch ON" : "Prompt Mode"}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Prompt Mode actionable hints */}
+        {geoActive && !geofenceConfig?.auto_punch && geoInside && !isCheckedIn && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-xs text-emerald-900">
+            You&apos;re inside office range ({geoDistance}m). Tap{" "}
+            <strong>CHECK IN</strong> below to start your shift.
+          </div>
+        )}
+        {geoActive &&
+          !geofenceConfig?.auto_punch &&
+          geoInside === false &&
+          isCheckedIn &&
+          isOfficeSession && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2 text-xs text-amber-900">
+              You&apos;ve moved outside office range ({geoDistance}m away). Ready
+              to <strong>CHECK OUT</strong>?
+            </div>
+          )}
+
         {/* Metric Cards Row - 3-Column Compact Ribbon on Mobile */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
           <div className="rounded-xl bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200/70 p-2.5 sm:p-4 transition-all">

@@ -407,7 +407,11 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Column (col-span-12 xl:col-span-7): Action-First Today Widget + Interactive Trend Chart */}
         <div className="xl:col-span-7 space-y-6">
-          <TodayAttendanceWidget todayIST={todayIST} todayRecord={todayRecord} />
+          <TodayAttendanceWidget
+            todayIST={todayIST}
+            todayRecord={todayRecord}
+            geofenceConfig={profile.personal_policy?.geofence ?? null}
+          />
           <AttendanceTrendChart
             resolvedDays={resolvedDays}
             monthLabel={summary.monthLabel}

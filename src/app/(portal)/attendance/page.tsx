@@ -16,6 +16,7 @@ export default async function AttendancePage() {
       isAdmin={profile.role === "ADMIN"}
       isPersonal={profile.account_type === "PERSONAL"}
       employeeName={profile.full_name}
+      geofenceConfig={profile.personal_policy?.geofence ?? null}
     />
   );
 }
