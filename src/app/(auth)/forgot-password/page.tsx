@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { forgotPasswordSchema } from "@/lib/validations/schemas";
@@ -23,7 +24,9 @@ import {
 
 type ForgotValues = z.infer<typeof forgotPasswordSchema>;
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
+  const errorParam = searchParams.get("error");
   const [sent, setSent] = useState(false);
 
   const {
@@ -41,8 +44,12 @@ export default function ForgotPasswordPage() {
     }
 
     const supabase = createClient();
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+      window.location.origin;
+
     const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+      redirectTo: `${appUrl}/auth/callback?next=/reset-password`,
     });
 
     if (error) {
@@ -62,7 +69,20 @@ export default function ForgotPasswordPage() {
           Enter your registered email address and we will send a recovery link.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {errorParam === "link_expired" && !sent && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Reset link expired or invalid</p>
+              <p className="mt-0.5 text-amber-800">
+                Password reset links expire quickly or can fail if opened in a different browser.
+                Request a fresh link below and open it in this same browser.
+              </p>
+            </div>
+          </div>
+        )}
+
         {sent ? (
           <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-[#16A34A] shrink-0 mt-0.5" />
@@ -70,6 +90,7 @@ export default function ForgotPasswordPage() {
               <p className="font-semibold">Check your email</p>
               <p className="mt-1 text-xs text-green-700">
                 If an account exists for that email, a password reset link has been sent.
+                Please open the link in this same browser right away.
               </p>
             </div>
           </div>
@@ -104,5 +125,19 @@ export default function ForgotPasswordPage() {
         </Link>
       </CardFooter>
     </Card>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-slate-200 bg-white p-8 flex items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
+        </div>
+      }
+    >
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

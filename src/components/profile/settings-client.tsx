@@ -2,8 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarDays, Clock, Globe, Info, Loader2, Save } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Clock,
+  Eye,
+  EyeOff,
+  Globe,
+  Info,
+  KeyRound,
+  Loader2,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { resetPasswordSchema } from "@/lib/validations/schemas";
 import {
   updatePersonalScheduleAction,
   updateUserPreferencesAction,
@@ -50,6 +63,13 @@ export function SettingsClient({ profile }: { profile: Profile }) {
   const [inApp, setInApp] = useState(profile.notification_preferences?.in_app ?? true);
   const [email, setEmail] = useState(profile.notification_preferences?.email ?? false);
   const [saving, setSaving] = useState(false);
+
+  // ── Password update state ────────────────────────────────────────────────
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // ── Personal work-schedule state ─────────────────────────────────────────
   const pp = profile.personal_policy ?? {};
@@ -126,6 +146,38 @@ export function SettingsClient({ profile }: { profile: Profile }) {
     }
     toast.success("Personal work schedule & attendance cycle updated.");
     router.refresh();
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = resetPasswordSchema.safeParse({
+      password: newPassword,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Invalid password");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      toast.error("Supabase is not configured.");
+      return;
+    }
+
+    setUpdatingPassword(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.updateUser({
+      password: parsed.data.password,
+    });
+    setUpdatingPassword(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    setNewPassword("");
+    setConfirmPassword("");
+    toast.success("Password updated successfully.");
   };
 
   return (
@@ -400,6 +452,87 @@ export function SettingsClient({ profile }: { profile: Profile }) {
             )}
             Save Preferences
           </Button>
+        </CardContent>
+      </Card>
+
+      {/* ── Account Security / Update Password Card ────────────────────────── */}
+      <Card id="password">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base text-[#172554]">
+            <KeyRound className="h-4 w-4 text-[#2563EB]" /> Change / Update Password
+          </CardTitle>
+          <CardDescription>
+            Update your login password anytime. Must be at least 8 characters with 1 uppercase
+            letter and 1 number.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleUpdatePassword} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="settingsNewPassword">New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="settingsNewPassword"
+                    type={showNewPassword ? "text" : "password"}
+                    placeholder="Min 8 chars, 1 uppercase, 1 number"
+                    className="pr-10"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    aria-label={showNewPassword ? "Hide password" : "Show password"}
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="settingsConfirmPassword">Confirm New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="settingsConfirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Re-enter new password"
+                    className="pr-10"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <Button type="submit" disabled={updatingPassword}>
+              {updatingPassword ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              Update Password
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </div>

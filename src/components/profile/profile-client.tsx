@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, User } from "lucide-react";
+import { KeyRound, Loader2, Save, User } from "lucide-react";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { updateProfileAction } from "@/lib/actions/profile-actions";
@@ -111,14 +112,22 @@ export function ProfileClient({ profile }: { profile: Profile }) {
               <Input id="phone" placeholder="+91 98XXXXXXXX" {...register("phone")} />
             </div>
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Save Profile Changes
-            </Button>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                Save Profile Changes
+              </Button>
+              <Button type="button" variant="outline" asChild>
+                <Link href="/settings#password">
+                  <KeyRound className="h-4 w-4 text-[#2563EB]" />
+                  Change Password in Settings
+                </Link>
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

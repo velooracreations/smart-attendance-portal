@@ -15,7 +15,23 @@ import {
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  if (params.error_code === "otp_expired" || params.error === "access_denied") {
+    redirect("/forgot-password?error=link_expired");
+  }
+  if (typeof params.code === "string" || typeof params.token_hash === "string") {
+    const qs = new URLSearchParams();
+    for (const [key, val] of Object.entries(params)) {
+      if (typeof val === "string") qs.set(key, val);
+    }
+    redirect(`/auth/callback?${qs.toString()}`);
+  }
+
   if (isServerSupabaseConfigured()) {
     try {
       const supabase = await createClient();

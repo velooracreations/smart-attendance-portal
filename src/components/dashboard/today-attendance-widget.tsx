@@ -68,9 +68,9 @@ export function TodayAttendanceWidget({
 
   const liveOpenMinutes = openSession
     ? Math.max(
-        0,
-        Math.floor((nowTick - new Date(openSession.check_in_at).getTime()) / 60_000)
-      )
+      0,
+      Math.floor((nowTick - new Date(openSession.check_in_at).getTime()) / 60_000)
+    )
     : 0;
 
   const displayedTotalMinutes =

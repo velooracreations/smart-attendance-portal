@@ -59,7 +59,7 @@ export function getDayBarMeta(d: DailyResolvedDay): DayBarMeta {
     d.record?.status === "PAID_LEAVE" ||
     Boolean(
       d.approvedLeave &&
-        ["PAID", "CASUAL", "SICK", "EMERGENCY"].includes(d.approvedLeave.leave_type)
+      ["PAID", "CASUAL", "SICK", "EMERGENCY"].includes(d.approvedLeave.leave_type)
     );
 
   if (isPaidLeave) {
@@ -144,8 +144,8 @@ export function AttendanceTrendChart({
         workedMins > 0
           ? Number((workedMins / 60).toFixed(2))
           : isPaid
-          ? 8
-          : 0;
+            ? 8
+            : 0;
 
       return {
         date: d.date,

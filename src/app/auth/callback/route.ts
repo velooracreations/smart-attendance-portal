@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 
 function sanitizeRedirectPath(raw: string | null): string {
@@ -30,14 +31,46 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const requestOrigin = getRequestOrigin(request);
   const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type") as EmailOtpType | null;
+  const authError = searchParams.get("error");
+  const authErrorCode = searchParams.get("error_code");
   const safeNext = sanitizeRedirectPath(searchParams.get("next"));
 
   if (!isServerSupabaseConfigured()) {
     return NextResponse.redirect(`${requestOrigin}/login?setup=required`);
   }
 
+  if (authError || authErrorCode) {
+    if (safeNext === "/reset-password" || authErrorCode === "otp_expired") {
+      return NextResponse.redirect(
+        `${requestOrigin}/forgot-password?error=link_expired`
+      );
+    }
+    return NextResponse.redirect(
+      `${requestOrigin}/login?error=auth_callback_failed`
+    );
+  }
+
+  const supabase = await createClient();
+
+  if (tokenHash && type) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type,
+    });
+    if (!error && data.user) {
+      const target = type === "recovery" ? "/reset-password" : safeNext;
+      return NextResponse.redirect(`${requestOrigin}${target}`);
+    }
+    if (type === "recovery" || safeNext === "/reset-password") {
+      return NextResponse.redirect(
+        `${requestOrigin}/forgot-password?error=link_expired`
+      );
+    }
+  }
+
   if (code) {
-    const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
       const provider = data.user.app_metadata?.provider;
@@ -57,6 +90,18 @@ export async function GET(request: Request) {
 
       return NextResponse.redirect(`${requestOrigin}${safeNext}`);
     }
+
+    if (safeNext === "/reset-password") {
+      return NextResponse.redirect(
+        `${requestOrigin}/forgot-password?error=link_expired`
+      );
+    }
+  }
+
+  if (safeNext === "/reset-password") {
+    return NextResponse.redirect(
+      `${requestOrigin}/forgot-password?error=link_expired`
+    );
   }
 
   return NextResponse.redirect(`${requestOrigin}/login?error=auth_callback_failed`);

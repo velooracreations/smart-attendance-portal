@@ -133,8 +133,8 @@ export default async function DashboardPage() {
     currentHourIST < 12
       ? "Good morning"
       : currentHourIST < 17
-      ? "Good afternoon"
-      : "Good evening";
+        ? "Good afternoon"
+        : "Good evening";
 
   const isCurrentlyWorking = todayRecord?.sessions?.some((s) => !s.check_out_at);
   const todayResolved = resolvedDays.find((d) => d.date === todayIST);
