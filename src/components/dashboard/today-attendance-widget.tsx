@@ -11,11 +11,17 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  PenSquare,
   Radar,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
-import { checkInAction, checkOutAction } from "@/lib/actions/attendance-actions";
+import { formatInTimeZone } from "date-fns-tz";
+import {
+  checkInAction,
+  checkOutAction,
+  saveManualAttendanceAction,
+} from "@/lib/actions/attendance-actions";
 import { checkGeofence, type GeofenceConfig } from "@/lib/calculations/geofence";
 import {
   formatISTDateLabel,
@@ -26,6 +32,14 @@ import { cn, formatMinutesToHours } from "@/lib/utils";
 import type { AttendanceRecord } from "@/types/portal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { AttendanceStatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -56,6 +70,13 @@ export function TodayAttendanceWidget({
   const [isEarlyLeave, setIsEarlyLeave] = useState(false);
   const [earlyLeaveReason, setEarlyLeaveReason] = useState("");
   const [nowTick, setNowTick] = useState(() => Date.now());
+
+  // ── Quick Edit Today's Times (for GPS/lock-screen corrections) ────────────
+  const [editOpen, setEditOpen] = useState(false);
+  const [editIn, setEditIn] = useState("");
+  const [editOut, setEditOut] = useState("");
+  const [editReason, setEditReason] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // ── Smart Geofence live state ─────────────────────────────────────────────
   const geoActive = Boolean(
@@ -271,21 +292,66 @@ export function TodayAttendanceWidget({
     };
   }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayIST, todayRecord?.check_in_at, todayRecord?.check_out_at]);
 
-  const completedSessionMinutes = (todayRecord?.sessions ?? [])
-    .filter((s) => Boolean(s.check_out_at))
-    .reduce((acc, s) => acc + (s.duration_minutes || 0), 0);
-
-  const liveOpenMinutes = openSession
-    ? Math.max(
-      0,
-      Math.floor((nowTick - new Date(openSession.check_in_at).getTime()) / 60_000)
-    )
-    : 0;
-
-  const displayedTotalMinutes =
-    todayRecord?.sessions && todayRecord.sessions.length > 0
-      ? completedSessionMinutes + liveOpenMinutes
+  // Working Hours Calculation: strictly Checkout - Check-in (minus break_minutes if any)
+  const firstInMs = todayRecord?.check_in_at
+    ? new Date(todayRecord.check_in_at).getTime()
+    : null;
+  const endMs = isCheckedIn
+    ? nowTick
+    : todayRecord?.check_out_at
+    ? new Date(todayRecord.check_out_at).getTime()
+    : null;
+  const grossSpanMinutes =
+    firstInMs !== null && endMs !== null && endMs >= firstInMs
+      ? Math.floor((endMs - firstInMs) / 60_000)
       : todayRecord?.total_working_minutes ?? 0;
+  const displayedTotalMinutes = Math.max(
+    0,
+    grossSpanMinutes - (todayRecord?.break_minutes ?? 0)
+  );
+
+  const isoToHHMM = (iso: string | null | undefined) => {
+    if (!iso) return "";
+    try {
+      return formatInTimeZone(new Date(iso), "Asia/Kolkata", "HH:mm");
+    } catch {
+      return "";
+    }
+  };
+
+  const openQuickEdit = () => {
+    setEditIn(isoToHHMM(todayRecord?.check_in_at));
+    setEditOut(isoToHHMM(todayRecord?.check_out_at));
+    setEditReason("");
+    setEditOpen(true);
+  };
+
+  const handleSaveQuickEdit = async () => {
+    setSavingEdit(true);
+    const res = await saveManualAttendanceAction({
+      attendanceDate: todayIST,
+      status: todayRecord?.status || "PRESENT",
+      checkInTime: editIn || null,
+      checkOutTime: editOut || null,
+      breakMinutes: todayRecord?.break_minutes || 0,
+      locationText: todayRecord?.location_text || null,
+      remarks: todayRecord?.remarks || null,
+      correctionReason:
+        editReason.trim() || "Manual correction (location / lock screen delay)",
+    });
+    setSavingEdit(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(
+      res.pendingApproval
+        ? "Correction request submitted for admin approval."
+        : "Today's attendance times updated."
+    );
+    setEditOpen(false);
+    router.refresh();
+  };
 
   const handleCheckIn = async () => {
     setLoading("in");
@@ -600,14 +666,86 @@ export function TodayAttendanceWidget({
             <Compass className="h-3.5 w-3.5 text-slate-400" />
             Timestamps calculated in Asia/Kolkata (IST).
           </span>
-          <Link
-            href="/attendance"
-            className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
-          >
-            <FileText className="h-3.5 w-3.5" /> View Full Attendance Log →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {todayRecord && (
+              <button
+                type="button"
+                onClick={openQuickEdit}
+                className="inline-flex items-center gap-1 font-semibold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
+              >
+                <PenSquare className="h-3.5 w-3.5" /> Edit Today&apos;s Times
+              </button>
+            )}
+            <Link
+              href="/attendance"
+              className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
+            >
+              <FileText className="h-3.5 w-3.5" /> View Full Attendance Log →
+            </Link>
+          </div>
         </div>
       </CardContent>
+
+      {/* Quick Edit Dialog for GPS / Lock-Screen Corrections */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Today&apos;s Attendance ({todayIST})</DialogTitle>
+            <DialogDescription>
+              Correct your check-in or check-out time if GPS location or browser lock screen caused
+              a delay. Working hours are calculated as Check-Out − Check-In.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="quickEditIn">Check-In (IST)</Label>
+                <Input
+                  id="quickEditIn"
+                  type="time"
+                  value={editIn}
+                  onChange={(e) => setEditIn(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="quickEditOut">Check-Out (IST)</Label>
+                <Input
+                  id="quickEditOut"
+                  type="time"
+                  value={editOut}
+                  onChange={(e) => setEditOut(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quickEditReason">Reason (Optional)</Label>
+              <Input
+                id="quickEditReason"
+                placeholder="e.g. Location drift / phone screen locked"
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSaveQuickEdit}
+                disabled={savingEdit}
+              >
+                {savingEdit && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Times
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

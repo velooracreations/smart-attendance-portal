@@ -234,16 +234,6 @@ export async function checkOutAction(payload?: {
     return { ok: false as const, error: sessionUpdateErr.message };
   }
 
-  const { data: allSessions } = await supabase
-    .from("attendance_sessions")
-    .select("duration_minutes")
-    .eq("attendance_record_id", record.id);
-
-  const totalSessionMinutes = (allSessions ?? []).reduce(
-    (sum, s) => sum + (s.duration_minutes || 0),
-    0
-  );
-
   const [{ data: holidayRow }, { data: approvedLeave }] = await Promise.all([
     supabase
       .from("holiday_records")
@@ -290,7 +280,6 @@ export async function checkOutAction(payload?: {
     checkInAt: record.check_in_at,
     checkOutAt: checkOutISO,
     breakMinutes: breakMins,
-    totalSessionMinutes,
     policy,
     protectedStatus,
   });
