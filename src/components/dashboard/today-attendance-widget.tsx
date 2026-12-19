@@ -96,6 +96,55 @@ export function TodayAttendanceWidget({
     const officeLng = geofenceConfig.longitude!;
     const radius = geofenceConfig.radius_meters || 100;
     const graceMs = Math.max(1, geofenceConfig.exit_grace_minutes || 5) * 60_000;
+    // Far-exit threshold: beyond 500m (or 3x radius), clearly left office (not indoor drift)
+    const farExitMeters = Math.max(500, radius * 3);
+    const exitStorageKey = `veloora_geofence_exit_${todayIST}`;
+
+    const clearExitTimer = () => {
+      exitDeadlineRef.current = null;
+      setExitCountdownSec(null);
+      try {
+        localStorage.removeItem(exitStorageKey);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const runAutoCheckOut = async (distanceMeters: number) => {
+      if (hasAutoCheckedOutRef.current || autoActionInFlightRef.current) return;
+      autoActionInFlightRef.current = true;
+      hasAutoCheckedOutRef.current = true;
+      clearExitTimer();
+      const res = await checkOutAction({
+        locationText: `Auto Geofence Exit (${distanceMeters}m away)`,
+      });
+      autoActionInFlightRef.current = false;
+      if (res.ok) {
+        toast.success(
+          `Auto Checked Out (IST) — ${distanceMeters}m from office`
+        );
+        router.refresh();
+      } else {
+        hasAutoCheckedOutRef.current = false;
+      }
+    };
+
+    // Restore persisted exit deadline across tab reloads / phone sleep
+    if (!exitDeadlineRef.current) {
+      try {
+        const saved = localStorage.getItem(exitStorageKey);
+        if (saved) {
+          const parsed = Number(saved);
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            exitDeadlineRef.current = parsed;
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    let lastDistance = 0;
 
     const watchId = navigator.geolocation.watchPosition(
       async (pos) => {
@@ -107,13 +156,13 @@ export function TodayAttendanceWidget({
           officeLng,
           radius
         );
+        lastDistance = distanceMeters;
         setGeoDistance(distanceMeters);
         setGeoInside(inside);
 
         if (inside) {
           // Cancel any pending exit countdown (prevents indoor GPS drift false punch-out)
-          exitDeadlineRef.current = null;
-          setExitCountdownSec(null);
+          clearExitTimer();
           hasAutoCheckedOutRef.current = false;
 
           // Auto Check-In on entry when not checked in yet today
@@ -141,39 +190,31 @@ export function TodayAttendanceWidget({
             }
           }
         } else {
-          // Outside office range: only start exit timer for active office sessions
+          // Outside office range: only act for active office sessions
           if (isCheckedIn && isOfficeSession && geofenceConfig.auto_punch) {
+            // Immediate checkout when clearly far away (no waiting 5-15 min at 3 km!)
+            if (distanceMeters >= farExitMeters) {
+              await runAutoCheckOut(distanceMeters);
+              return;
+            }
+
             if (!exitDeadlineRef.current) {
-              exitDeadlineRef.current = Date.now() + graceMs;
+              const deadline = Date.now() + graceMs;
+              exitDeadlineRef.current = deadline;
+              try {
+                localStorage.setItem(exitStorageKey, String(deadline));
+              } catch {
+                // Ignore storage errors
+              }
             }
             const remainingMs = exitDeadlineRef.current - Date.now();
             setExitCountdownSec(Math.max(0, Math.ceil(remainingMs / 1000)));
 
-            if (
-              remainingMs <= 0 &&
-              !hasAutoCheckedOutRef.current &&
-              !autoActionInFlightRef.current
-            ) {
-              autoActionInFlightRef.current = true;
-              hasAutoCheckedOutRef.current = true;
-              exitDeadlineRef.current = null;
-              setExitCountdownSec(null);
-              const res = await checkOutAction({
-                locationText: `Auto Geofence Exit (${distanceMeters}m away)`,
-              });
-              autoActionInFlightRef.current = false;
-              if (res.ok) {
-                toast.success(
-                  `Auto Checked Out (IST) — ${distanceMeters}m from office`
-                );
-                router.refresh();
-              } else {
-                hasAutoCheckedOutRef.current = false;
-              }
+            if (remainingMs <= 0) {
+              await runAutoCheckOut(distanceMeters);
             }
           } else {
-            exitDeadlineRef.current = null;
-            setExitCountdownSec(null);
+            clearExitTimer();
           }
         }
       },
@@ -184,27 +225,29 @@ export function TodayAttendanceWidget({
             : "Waiting for GPS signal"
         );
       },
-      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 15_000 }
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 }
     );
+
+    // Independent timer: fires auto-checkout the exact second grace period ends
+    // even if GPS does not emit a new coordinate update
+    const countdownTimer = setInterval(() => {
+      if (!exitDeadlineRef.current) return;
+      if (!isCheckedIn || !isOfficeSession || !geofenceConfig.auto_punch) {
+        clearExitTimer();
+        return;
+      }
+      const remMs = exitDeadlineRef.current - Date.now();
+      setExitCountdownSec(Math.max(0, Math.ceil(remMs / 1000)));
+      if (remMs <= 0) {
+        void runAutoCheckOut(lastDistance);
+      }
+    }, 1000);
 
     return () => {
       navigator.geolocation.clearWatch(watchId);
+      clearInterval(countdownTimer);
     };
-  }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayRecord?.check_in_at]);
-
-  // Smooth 1-second tick for exit countdown display while outside office range
-  useEffect(() => {
-    if (!exitDeadlineRef.current) return;
-    const t = setInterval(() => {
-      if (!exitDeadlineRef.current) {
-        setExitCountdownSec(null);
-        return;
-      }
-      const rem = Math.max(0, Math.ceil((exitDeadlineRef.current - Date.now()) / 1000));
-      setExitCountdownSec(rem);
-    }, 1000);
-    return () => clearInterval(t);
-  }, [exitCountdownSec]);
+  }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayIST, todayRecord?.check_in_at]);
 
   const completedSessionMinutes = (todayRecord?.sessions ?? [])
     .filter((s) => Boolean(s.check_out_at))
