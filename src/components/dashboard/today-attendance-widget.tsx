@@ -72,6 +72,7 @@ export function TodayAttendanceWidget({
   const autoActionInFlightRef = useRef(false);
   const hasAutoCheckedInRef = useRef(false);
   const hasAutoCheckedOutRef = useRef(false);
+  const wasOutsideRef = useRef(false);
 
   const openSession = todayRecord?.sessions?.find((s) => !s.check_out_at) ?? null;
   const isCheckedIn = Boolean(openSession);
@@ -165,24 +166,41 @@ export function TodayAttendanceWidget({
           clearExitTimer();
           hasAutoCheckedOutRef.current = false;
 
-          // Auto Check-In on entry when not checked in yet today
+          // Determine if this is a first arrival or a valid split-shift return (e.g., back from lunch)
+          const isFirstArrivalToday = !todayRecord?.check_in_at;
+          const lastCheckOutMs = todayRecord?.check_out_at
+            ? new Date(todayRecord.check_out_at).getTime()
+            : 0;
+          const cooldownPassed =
+            lastCheckOutMs === 0 || Date.now() - lastCheckOutMs >= 2 * 60_000;
+          const isSplitShiftReturn =
+            Boolean(todayRecord?.check_in_at) &&
+            wasOutsideRef.current &&
+            cooldownPassed;
+
+          // Auto Check-In on first arrival OR when returning from outside (lunch/errand)
           if (
             geofenceConfig.auto_punch &&
             !isCheckedIn &&
-            !todayRecord?.check_in_at &&
+            (isFirstArrivalToday || isSplitShiftReturn) &&
             !hasAutoCheckedInRef.current &&
             !autoActionInFlightRef.current
           ) {
             autoActionInFlightRef.current = true;
             hasAutoCheckedInRef.current = true;
+            wasOutsideRef.current = false;
             const res = await checkInAction({
               mode: "PRESENT",
-              locationText: `Auto Geofence (${distanceMeters}m from office)`,
+              locationText: isSplitShiftReturn
+                ? `Auto Geofence Return (${distanceMeters}m from office)`
+                : `Auto Geofence (${distanceMeters}m from office)`,
             });
             autoActionInFlightRef.current = false;
             if (res.ok) {
               toast.success(
-                `Auto Checked In (IST) — ${distanceMeters}m from office`
+                isSplitShiftReturn
+                  ? `Auto Checked In (Split Shift) — ${distanceMeters}m from office`
+                  : `Auto Checked In (IST) — ${distanceMeters}m from office`
               );
               router.refresh();
             } else {
@@ -190,6 +208,10 @@ export function TodayAttendanceWidget({
             }
           }
         } else {
+          // Mark that the user actually left the office area (enables auto re-check-in on return)
+          wasOutsideRef.current = true;
+          hasAutoCheckedInRef.current = false;
+
           // Outside office range: only act for active office sessions
           if (isCheckedIn && isOfficeSession && geofenceConfig.auto_punch) {
             // Immediate checkout when clearly far away (no waiting 5-15 min at 3 km!)
@@ -247,7 +269,7 @@ export function TodayAttendanceWidget({
       navigator.geolocation.clearWatch(watchId);
       clearInterval(countdownTimer);
     };
-  }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayIST, todayRecord?.check_in_at]);
+  }, [geoActive, geofenceConfig, isCheckedIn, isOfficeSession, router, todayIST, todayRecord?.check_in_at, todayRecord?.check_out_at]);
 
   const completedSessionMinutes = (todayRecord?.sessions ?? [])
     .filter((s) => Boolean(s.check_out_at))
